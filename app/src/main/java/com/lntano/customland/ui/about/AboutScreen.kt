@@ -27,10 +27,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.HistoryEdu
+import com.lntano.customland.ui.common.Code
+import com.lntano.customland.ui.common.HistoryEdu
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Source
+import com.lntano.customland.ui.common.Source
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon

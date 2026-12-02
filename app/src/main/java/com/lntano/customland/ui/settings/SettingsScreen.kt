@@ -35,10 +35,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.Description
+import com.lntano.customland.ui.common.CleaningServices
+import com.lntano.customland.ui.common.Description
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Security
+import com.lntano.customland.ui.common.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
