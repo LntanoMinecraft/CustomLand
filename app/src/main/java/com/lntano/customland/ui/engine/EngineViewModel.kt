@@ -5,11 +5,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lntano.customland.CustomLandApp
 import com.lntano.customland.R
+import com.lntano.customland.core.ai.CloudModelFetcher
 import com.lntano.customland.core.ai.ConnectivityTestOutcome
+import com.lntano.customland.core.ai.ModelFetchErrorCode
 import com.lntano.customland.data.prefs.AiProviderPreset
 import com.lntano.customland.data.prefs.AppSettings
 import com.lntano.customland.data.prefs.CloudRequestMode
 import com.lntano.customland.data.prefs.RecognitionStrategy
+import com.lntano.customland.data.prefs.ThinkingEffort
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,8 +30,13 @@ data class EngineUiState(
     val draftApiKey: String = "",
     val draftModel: String = AiProviderPreset.ALIYUN_QWEN.defaultVisionModel,
     val draftRequestMode: CloudRequestMode = CloudRequestMode.VISION_DIRECT,
+    val draftThinkingEffort: ThinkingEffort = ThinkingEffort.OFF,
     val draftCustomPrompt: String = "",
     val draftCustomRegex: String = "",
+    val remoteModels: List<String> = emptyList(),
+    val isFetchingModels: Boolean = false,
+    val modelFetchError: String? = null,
+    val hasFetchedCurrentEndpoint: Boolean = false,
     val isTestingConnection: Boolean = false,
     val lastTestOutcome: ConnectivityTestOutcome? = null
 )
@@ -52,6 +60,7 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { current ->
                     if (!draftsInitialized) {
                         draftsInitialized = true
+                        val cached = app.cloudModelFetcher.getCachedModels(settings.cloudEndpoint)
                         current.copy(
                             settings = settings,
                             draftPreset = settings.providerPreset,
@@ -59,8 +68,11 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
                             draftApiKey = savedKey,
                             draftModel = settings.cloudModel,
                             draftRequestMode = settings.cloudRequestMode,
+                            draftThinkingEffort = settings.thinkingEffort,
                             draftCustomPrompt = settings.customPrompt,
-                            draftCustomRegex = settings.customRegexRules
+                            draftCustomRegex = settings.customRegexRules,
+                            remoteModels = cached.orEmpty(),
+                            hasFetchedCurrentEndpoint = cached != null
                         )
                     } else {
                         current.copy(settings = settings)
@@ -87,20 +99,22 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun addWatchedPackage(pkg: String) {
+    fun toggleWatchedPackage(pkg: String, enabled: Boolean) {
         val clean = pkg.trim()
         if (clean.isEmpty()) return
         viewModelScope.launch {
-            val updated = _uiState.value.settings.watchedPackages + clean
+            val current = _uiState.value.settings.watchedPackages
+            val updated = if (enabled) current + clean else current - clean
             app.settingsRepository.setWatchedPackages(updated)
         }
     }
 
+    fun addWatchedPackage(pkg: String) {
+        toggleWatchedPackage(pkg, true)
+    }
+
     fun removeWatchedPackage(pkg: String) {
-        viewModelScope.launch {
-            val updated = _uiState.value.settings.watchedPackages - pkg
-            app.settingsRepository.setWatchedPackages(updated)
-        }
+        toggleWatchedPackage(pkg, false)
     }
 
     fun updateRuleToggle(express: Boolean? = null, food: Boolean? = null, queueTicket: Boolean? = null) {
@@ -138,20 +152,118 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
             } else {
                 preset.endpoint
             }
+            val cached = app.cloudModelFetcher.getCachedModels(endpoint)
             state.copy(
                 draftPreset = preset,
                 draftEndpoint = endpoint,
                 draftModel = model,
                 draftRequestMode = mode,
+                remoteModels = cached.orEmpty(),
+                hasFetchedCurrentEndpoint = cached != null,
+                modelFetchError = null,
                 lastTestOutcome = null
             )
         }
     }
 
-    fun updateDraftEndpoint(value: String) = _uiState.update { it.copy(draftEndpoint = value) }
-    fun updateDraftApiKey(value: String) = _uiState.update { it.copy(draftApiKey = value) }
+    fun updateDraftEndpoint(value: String) {
+        val cached = app.cloudModelFetcher.getCachedModels(value)
+        _uiState.update {
+            it.copy(
+                draftEndpoint = value,
+                remoteModels = cached.orEmpty(),
+                hasFetchedCurrentEndpoint = cached != null,
+                modelFetchError = null
+            )
+        }
+    }
+
+    fun updateDraftApiKey(value: String) = _uiState.update {
+        it.copy(draftApiKey = value, modelFetchError = null)
+    }
+
     fun updateDraftModel(value: String) = _uiState.update { it.copy(draftModel = value) }
     fun updateDraftCustomPrompt(value: String) = _uiState.update { it.copy(draftCustomPrompt = value) }
+
+    fun onOpenModelPicker() {
+        val state = _uiState.value
+        val cached = app.cloudModelFetcher.getCachedModels(state.draftEndpoint)
+        if (cached != null) {
+            _uiState.update {
+                it.copy(
+                    remoteModels = cached,
+                    hasFetchedCurrentEndpoint = true,
+                    modelFetchError = null
+                )
+            }
+            return
+        }
+        if (state.draftApiKey.isNotBlank() && !state.isFetchingModels) {
+            fetchRemoteModels(forceRefresh = false)
+        }
+    }
+
+    fun fetchRemoteModels(forceRefresh: Boolean) {
+        val state = _uiState.value
+        if (state.isFetchingModels) return
+
+        val requestEndpoint = state.draftEndpoint
+        val requestKey = state.draftApiKey
+        val expectedUrl = CloudModelFetcher.deriveModelsUrl(requestEndpoint)
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isFetchingModels = true, modelFetchError = null) }
+            try {
+                val outcome = app.cloudModelFetcher.fetchModels(
+                    endpoint = requestEndpoint,
+                    apiKey = requestKey,
+                    forceRefresh = forceRefresh
+                )
+                // Ignore stale responses if the user changed endpoint while request was in flight
+                val currentUrl = CloudModelFetcher.deriveModelsUrl(_uiState.value.draftEndpoint)
+                if (expectedUrl != null && currentUrl != expectedUrl) return@launch
+
+                if (outcome.success) {
+                    _uiState.update {
+                        it.copy(
+                            remoteModels = outcome.models,
+                            hasFetchedCurrentEndpoint = true,
+                            modelFetchError = null
+                        )
+                    }
+                } else {
+                    val friendlyError = when (outcome.errorCode) {
+                        ModelFetchErrorCode.MISSING_API_KEY ->
+                            app.getString(R.string.engine_model_error_missing_key)
+
+                        ModelFetchErrorCode.INVALID_ENDPOINT ->
+                            app.getString(R.string.engine_model_error_invalid_url)
+
+                        ModelFetchErrorCode.EMPTY_OR_UNSUPPORTED ->
+                            app.getString(R.string.engine_model_error_unsupported)
+
+                        else ->
+                            app.getString(
+                                R.string.engine_model_error_failed,
+                                outcome.errorDetail ?: "Error"
+                            )
+                    }
+                    _uiState.update {
+                        it.copy(modelFetchError = friendlyError)
+                    }
+                }
+            } finally {
+                _uiState.update { it.copy(isFetchingModels = false) }
+            }
+        }
+    }
+
+    fun selectThinkingEffort(effort: ThinkingEffort) {
+        _uiState.update { it.copy(draftThinkingEffort = effort) }
+        viewModelScope.launch {
+            app.settingsRepository.setThinkingEffort(effort)
+        }
+    }
 
     fun selectCloudRequestMode(mode: CloudRequestMode) {
         _uiState.update { state ->
@@ -188,6 +300,7 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
                 endpoint = state.draftEndpoint,
                 model = state.draftModel,
                 requestMode = state.draftRequestMode,
+                thinkingEffort = state.draftThinkingEffort,
                 customPrompt = state.draftCustomPrompt,
                 apiKey = state.draftApiKey
             )
@@ -203,7 +316,8 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
                 val outcome = app.cloudAiRecognizer.testConnectivity(
                     endpoint = state.draftEndpoint,
                     apiKey = state.draftApiKey,
-                    model = state.draftModel
+                    model = state.draftModel,
+                    thinkingEffort = state.draftThinkingEffort
                 )
                 _uiState.update { it.copy(lastTestOutcome = outcome) }
                 val message = if (outcome.success) {

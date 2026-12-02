@@ -33,3 +33,18 @@ enum class EngineType {
     CLOUD_VISION,
     CLOUD_TEXT
 }
+
+@Serializable
+enum class LogCategory {
+    APP_RUNTIME,
+    PERMISSION_SETTINGS,
+    CLOUD_API
+}
+
+@Serializable
+enum class LogLevel {
+    DEBUG,
+    INFO,
+    WARN,
+    ERROR
+}

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,6 +32,8 @@ data class SettingsUiState(
     val permissions: PermissionStatusSnapshot = PermissionStatusSnapshot(),
     val hyperOsProtocolVersion: Int = 0,
     val cacheSizeBytes: Long = 0L,
+    val logTotalCount: Int = 0,
+    val logErrorCount: Int = 0,
     val isProbingRoot: Boolean = false,
     val isConfiguringPermissions: Boolean = false
 )
@@ -50,8 +53,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     init {
         viewModelScope.launch {
-            app.settingsRepository.settingsFlow.collect { settings ->
-                _uiState.update { it.copy(settings = settings) }
+            combine(
+                app.settingsRepository.settingsFlow,
+                app.database.appLogDao().observeTotalCount(),
+                app.database.appLogDao().observeErrorCount()
+            ) { settings, logCount, errorCount ->
+                Triple(settings, logCount, errorCount)
+            }.collect { (settings, logCount, errorCount) ->
+                _uiState.update {
+                    it.copy(
+                        settings = settings,
+                        logTotalCount = logCount,
+                        logErrorCount = errorCount
+                    )
+                }
             }
         }
         refreshEnvironment()
@@ -81,13 +96,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
-        // Switching to Root mode triggers immediate libsu probe; bounce back smoothly if denied.
+        // Switching to Root mode probes libsu and immediately runs silent permission provisioning.
         viewModelScope.launch {
-            _uiState.update { it.copy(isProbingRoot = true) }
+            _uiState.update { it.copy(isProbingRoot = true, isConfiguringPermissions = true) }
             try {
                 val hasRoot = RootSessionManager.probeRoot()
                 if (hasRoot) {
                     app.settingsRepository.setRunMode(RunMode.ROOT)
+                    app.rootPermissionHelper.configurePermissionsSilently()
                     _events.emit(app.getString(R.string.settings_root_granted_toast))
                 } else {
                     app.settingsRepository.setRunMode(RunMode.ACCESSIBILITY)
@@ -95,7 +111,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 }
                 refreshEnvironment()
             } finally {
-                _uiState.update { it.copy(isProbingRoot = false) }
+                _uiState.update { it.copy(isProbingRoot = false, isConfiguringPermissions = false) }
             }
         }
     }
@@ -104,10 +120,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _uiState.update { it.copy(isConfiguringPermissions = true) }
             try {
-                val settings = _uiState.value.settings
-                val result = app.rootPermissionHelper.configurePermissionsSilently(
-                    includeNotificationListener = settings.notificationExtractionEnabled
-                )
+                val result = app.rootPermissionHelper.configurePermissionsSilently()
                 if (!result.rootGranted) {
                     app.settingsRepository.setRunMode(RunMode.ACCESSIBILITY)
                     _events.emit(app.getString(R.string.settings_root_denied_toast))

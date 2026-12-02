@@ -21,7 +21,12 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
-# Room Database
+# Preserve incremental enums & Room entities/DAOs under R8
+-keep enum com.lntano.customland.data.prefs.ThinkingEffort { *; }
+-keep enum com.lntano.customland.data.db.LogCategory { *; }
+-keep enum com.lntano.customland.data.db.LogLevel { *; }
+-keep class com.lntano.customland.data.db.AppLogEntity { *; }
+-keep interface com.lntano.customland.data.db.AppLogDao { *; }
 -keep class * extends androidx.room.RoomDatabase
 -keep @androidx.room.Entity class *
 -dontwarn androidx.room.paging.**

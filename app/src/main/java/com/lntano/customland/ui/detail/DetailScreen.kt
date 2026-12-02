@@ -1,6 +1,14 @@
 package com.lntano.customland.ui.detail
 
 import android.app.Application
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
@@ -31,7 +40,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -49,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +70,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.lntano.customland.R
 import com.lntano.customland.ui.common.ExpressiveCard
+import com.lntano.customland.ui.common.ExpressiveTextField
 import com.lntano.customland.ui.common.SectionHeader
 import com.lntano.customland.ui.home.engineLabel
 import com.lntano.customland.ui.home.sourceLabel
@@ -81,6 +91,7 @@ fun DetailScreen(
 
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var reasoningExpanded by remember(recordId) { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { msg ->
@@ -150,7 +161,7 @@ fun DetailScreen(
                     .widthIn(max = 680.dp)
                     .navigationBarsPadding(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Hero code card
                 item(key = "hero") {
@@ -210,110 +221,75 @@ fun DetailScreen(
 
                 // Summary metrics
                 item(key = "meta") {
-                    SectionHeader(stringResource(R.string.detail_section_meta))
-                    ExpressiveCard {
-                        MetaRow(
-                            label = stringResource(R.string.detail_meta_engine),
-                            value = engineLabel(record.engineUsedEnum)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        MetaRow(
-                            label = stringResource(R.string.detail_meta_source),
-                            value = sourceLabel(record.sourceTypeEnum)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        MetaRow(
-                            label = stringResource(R.string.detail_meta_duration),
-                            value = log?.let { "${it.durationMs} ms" } ?: "—"
-                        )
-                        if (!record.sourcePackage.isNullOrBlank()) {
+                    Column {
+                        SectionHeader(stringResource(R.string.detail_section_meta))
+                        ExpressiveCard {
+                            MetaRow(
+                                label = stringResource(R.string.detail_meta_engine),
+                                value = engineLabel(record.engineUsedEnum)
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
                             MetaRow(
-                                label = stringResource(R.string.detail_meta_package),
-                                value = record.sourcePackage
+                                label = stringResource(R.string.detail_meta_source),
+                                value = sourceLabel(record.sourceTypeEnum)
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            MetaRow(
+                                label = stringResource(R.string.detail_meta_duration),
+                                value = log?.let { "${it.durationMs} ms" } ?: "—"
+                            )
+                            if (!record.sourcePackage.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MetaRow(
+                                    label = stringResource(R.string.detail_meta_package),
+                                    value = record.sourcePackage
+                                )
+                            }
                         }
                     }
                 }
 
                 // Optional debug screenshot preview
                 item(key = "screenshot") {
-                    SectionHeader(stringResource(R.string.detail_section_screenshot))
-                    ExpressiveCard {
-                        val file = state.screenshotFile
-                        if (file != null) {
-                            AsyncImage(
-                                model = file,
-                                contentDescription = stringResource(R.string.detail_section_screenshot),
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 320.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.detail_no_screenshot),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    Column {
+                        SectionHeader(stringResource(R.string.detail_section_screenshot))
+                        ExpressiveCard {
+                            val file = state.screenshotFile
+                            if (file != null) {
+                                AsyncImage(
+                                    model = file,
+                                    contentDescription = stringResource(R.string.detail_section_screenshot),
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 320.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.detail_no_screenshot),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
 
                 // Local OCR raw text
                 item(key = "ocr") {
-                    SectionHeader(stringResource(R.string.detail_section_ocr))
-                    ExpressiveCard {
-                        val ocrText = log?.ocrRawText
-                        if (!ocrText.isNullOrBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = ocrText,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontFamily.Monospace
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                        } else {
-                            Text(
-                                text = stringResource(R.string.detail_no_ocr),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                // Cloud AI response JSON
-                item(key = "ai") {
-                    SectionHeader(stringResource(R.string.detail_section_ai))
-                    ExpressiveCard {
-                        val aiRaw = log?.aiRawResponse
-                        val aiSummary = log?.aiRequestSummary
-                        if (!aiRaw.isNullOrBlank() || !aiSummary.isNullOrBlank()) {
-                            if (!aiSummary.isNullOrBlank()) {
-                                Text(
-                                    text = aiSummary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                            if (!aiRaw.isNullOrBlank()) {
+                    Column {
+                        SectionHeader(stringResource(R.string.detail_section_ocr))
+                        ExpressiveCard {
+                            val ocrText = log?.ocrRawText
+                            if (!ocrText.isNullOrBlank()) {
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = aiRaw,
+                                        text = ocrText,
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontFamily = FontFamily.Monospace
                                         ),
@@ -321,13 +297,130 @@ fun DetailScreen(
                                         modifier = Modifier.padding(12.dp)
                                     )
                                 }
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.detail_no_ocr),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                        } else {
-                            Text(
-                                text = stringResource(R.string.detail_no_ai),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        }
+                    }
+                }
+
+                // Default-collapsed Model Reasoning card when present
+                val reasoning = log?.reasoningContent
+                if (!reasoning.isNullOrBlank()) {
+                    item(key = "reasoning") {
+                        val chevronRotation by animateFloatAsState(
+                            targetValue = if (reasoningExpanded) 180f else 0f,
+                            animationSpec = spring(dampingRatio = 0.65f, stiffness = 400f),
+                            label = "reasoning_chevron"
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("detail_reasoning_card")
+                                .clip(RoundedCornerShape(24.dp))
+                                .clickable { reasoningExpanded = !reasoningExpanded }
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(18.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.detail_section_reasoning),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Filled.ExpandMore,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .rotate(chevronRotation)
+                                    )
+                                }
+
+                                AnimatedVisibility(
+                                    visible = reasoningExpanded,
+                                    enter = expandVertically(
+                                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f)
+                                    ) + fadeIn(),
+                                    exit = shrinkVertically(
+                                        animationSpec = spring(dampingRatio = 0.8f, stiffness = 420f)
+                                    ) + fadeOut()
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 12.dp)
+                                    ) {
+                                        Text(
+                                            text = reasoning,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = FontFamily.Monospace
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(12.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Cloud AI response JSON
+                item(key = "ai") {
+                    Column {
+                        SectionHeader(stringResource(R.string.detail_section_ai))
+                        ExpressiveCard {
+                            val aiRaw = log?.aiRawResponse
+                            val aiSummary = log?.aiRequestSummary
+                            if (!aiRaw.isNullOrBlank() || !aiSummary.isNullOrBlank()) {
+                                if (!aiSummary.isNullOrBlank()) {
+                                    Text(
+                                        text = aiSummary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
+                                if (!aiRaw.isNullOrBlank()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = aiRaw,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = FontFamily.Monospace
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(12.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.detail_no_ai),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -345,28 +438,25 @@ fun DetailScreen(
             title = { Text(stringResource(R.string.detail_edit_code)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
+                    ExpressiveTextField(
                         value = codeText,
                         onValueChange = { codeText = it },
-                        label = { Text(stringResource(R.string.detail_code_label)) },
+                        label = stringResource(R.string.detail_code_label),
                         singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("edit_code_input")
+                        modifier = Modifier.testTag("edit_code_input")
                     )
-                    OutlinedTextField(
+                    ExpressiveTextField(
                         value = merchantText,
                         onValueChange = { merchantText = it },
-                        label = { Text(stringResource(R.string.detail_merchant_label)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        label = stringResource(R.string.detail_merchant_label),
+                        singleLine = true
                     )
-                    OutlinedTextField(
+                    ExpressiveTextField(
                         value = infoText,
                         onValueChange = { infoText = it },
-                        label = { Text(stringResource(R.string.detail_info_label)) },
-                        maxLines = 3,
-                        modifier = Modifier.fillMaxWidth()
+                        label = stringResource(R.string.detail_info_label),
+                        singleLine = false,
+                        maxLines = 3
                     )
                 }
             },
@@ -431,7 +521,9 @@ private fun MetaRow(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFeatureSettings = "tnum"
+            ),
             color = MaterialTheme.colorScheme.onSurface
         )
     }

@@ -10,7 +10,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.lntano.customland.CustomLandApp
 import com.lntano.customland.R
-import com.lntano.customland.core.ai.CloudAiRecognizer
+import com.lntano.customland.core.log.LogSanitizer
 import com.lntano.customland.core.ocr.PickupRuleParser
 import com.lntano.customland.data.db.ExtractionLogEntity
 import com.lntano.customland.data.db.PickupRecordEntity
@@ -134,6 +134,10 @@ class DetailViewModel(
                         appendLine("\n--- Cloud Request ---")
                         appendLine(it)
                     }
+                    log.reasoningContent?.takeIf { it.isNotBlank() }?.let {
+                        appendLine("\n--- Reasoning Content ---")
+                        appendLine(it)
+                    }
                     log.aiRawResponse?.let {
                         appendLine("\n--- Cloud Response ---")
                         appendLine(it)
@@ -141,7 +145,7 @@ class DetailViewModel(
                 }
             }
 
-            val redacted = CloudAiRecognizer.redactPotentialSecrets(rawDump, apiKey)
+            val redacted = LogSanitizer.sanitize(rawDump, apiKey)
             val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("customland_log", redacted))
             _events.emit(app.getString(R.string.detail_log_copied))

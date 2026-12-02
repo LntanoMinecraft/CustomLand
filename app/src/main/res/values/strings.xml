@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CustomLand</string>
-    <string name="app_tagline">离线取件码提取与实时通知工具</string>
+    <string name="app_tagline">本地取件码提取与实时通知</string>
 
     <!-- Navigation -->
     <string name="nav_home">取件</string>
@@ -12,7 +12,7 @@
     <string name="label_screenshot_recognition">截屏提取</string>
     <string name="label_accessibility_service">CustomLand 截屏服务</string>
     <string name="accessibility_service_description">仅在触发截屏提取时截取当前画面，用于识别取件码与取餐码。</string>
-    <string name="label_notification_listener">CustomLand 通知直通提取</string>
+    <string name="label_notification_listener">CustomLand 通知自动提取</string>
 
     <!-- Notification Channels & Actions -->
     <string name="notif_channel_island_name">取件与取餐胶囊</string>
@@ -45,6 +45,20 @@
     <string name="cloud_mode_vision">视觉直识</string>
     <string name="cloud_mode_ocr_text">本地 OCR + 文本</string>
 
+    <!-- Thinking Effort -->
+    <string name="thinking_effort_title">思考强度</string>
+    <string name="thinking_effort_desc">关闭可降低延迟，复杂截图可调高</string>
+    <string name="thinking_effort_auto">跟随默认</string>
+    <string name="thinking_effort_auto_desc">不附加思考参数，完全交给服务端默认策略</string>
+    <string name="thinking_effort_off">关闭（极速）</string>
+    <string name="thinking_effort_off_desc">关闭深度思考，响应最快</string>
+    <string name="thinking_effort_low">低</string>
+    <string name="thinking_effort_low_desc">轻量思考，兼顾速度与准确率</string>
+    <string name="thinking_effort_medium">中</string>
+    <string name="thinking_effort_medium_desc">适中思考深度，适合信息较杂的页面</string>
+    <string name="thinking_effort_high">高</string>
+    <string name="thinking_effort_high_desc">深度推理，适合多订单或复杂排版截图</string>
+
     <!-- Sources & Engines -->
     <string name="source_screenshot">截屏</string>
     <string name="source_notification">通知</string>
@@ -62,19 +76,19 @@
     <string name="home_filter_all">全部</string>
     <string name="home_pick_image">选图识别</string>
     <string name="home_clear_picked">清理已取</string>
-    <string name="home_permission_banner_title">补全运行权限</string>
-    <string name="home_permission_banner_desc">需开启通知或截屏权限才能正常上岛</string>
-    <string name="home_permission_fix_root">一键配置</string>
+    <string name="home_permission_banner_title">权限未开启</string>
+    <string name="home_permission_banner_desc">需授予通知与截屏权限</string>
+    <string name="home_permission_fix_root">立即补齐</string>
     <string name="home_permission_go_settings">去设置</string>
     <string name="home_promoted_banner_title">开启实时更新通知</string>
     <string name="home_promoted_banner_desc">授权后可在状态栏胶囊常驻显示取件码</string>
     <string name="home_promoted_action">去授权</string>
-    <string name="home_empty_active_title">暂无待取凭证</string>
-    <string name="home_empty_active_desc">下拉控制中心点击磁贴，或选图、分享截图开始提取</string>
+    <string name="home_empty_active_title">暂无待取码</string>
+    <string name="home_empty_active_desc">通过磁贴、分享或选图提取</string>
     <string name="home_empty_picked_title">暂无已取记录</string>
-    <string name="home_empty_picked_desc">点击卡片或通知中的“已取件”后会归档到这里</string>
-    <string name="home_empty_all_title">还没有识别记录</string>
-    <string name="home_empty_all_desc">点击右上角选图，或通过快捷磁贴触发截屏识别</string>
+    <string name="home_empty_picked_desc">标记“已取件”后会归档到这里</string>
+    <string name="home_empty_all_title">暂无识别记录</string>
+    <string name="home_empty_all_desc">通过磁贴、分享或选图提取</string>
     <string name="home_card_copy">复制</string>
     <string name="home_card_repost">重发上岛</string>
     <string name="home_card_picked">已取件</string>
@@ -87,24 +101,32 @@
     <!-- Engine Screen -->
     <string name="engine_title">引擎</string>
     <string name="engine_section_strategy">识别策略</string>
-    <string name="engine_strategy_hybrid_desc">优先离线 OCR，未命中时再调用云端模型</string>
-    <string name="engine_strategy_local_desc">全程离线运行，不发出任何网络请求</string>
-    <string name="engine_strategy_cloud_desc">预处理后直接发送至云端视觉模型</string>
-    <string name="engine_section_notification">通知直通提取</string>
+    <string name="engine_strategy_row_title">识别方式</string>
+    <string name="engine_strategy_hybrid_desc">优先本地 OCR，未命中时回落云端模型</string>
+    <string name="engine_strategy_local_desc">全程本地识别，不发出网络请求</string>
+    <string name="engine_strategy_cloud_desc">直接调用云端模型识别</string>
+    <string name="engine_section_notification">通知自动提取</string>
     <string name="engine_notif_enable">自动提取通知凭证</string>
     <string name="engine_notif_enable_desc">仅在本地解析快递与取餐通知，不上传云端</string>
     <string name="engine_notif_permission_missing">尚未授予通知使用权</string>
     <string name="engine_notif_grant">去授权</string>
-    <string name="engine_notif_packages_title">监听应用列表</string>
+    <string name="engine_notif_packages_title">监听应用</string>
     <string name="engine_notif_packages_count">已选 %1$d 个应用</string>
-    <string name="engine_notif_add_package">添加包名</string>
+    <string name="engine_notif_packages_preview">已选 %1$d 个应用（%2$s）</string>
+    <string name="engine_notif_add_package">手动添加包名</string>
     <string name="engine_notif_package_hint">例如 com.cainiao.wireless</string>
+    <string name="app_picker_search_hint">搜索应用名或包名</string>
+    <string name="app_picker_filter_enabled">已启用</string>
+    <string name="app_picker_filter_all">全部</string>
+    <string name="app_picker_loading">正在读取已安装应用…</string>
+    <string name="app_picker_empty">没有匹配的应用</string>
+    <string name="app_picker_uninstalled_tag">未安装</string>
     <string name="engine_section_local_rules">本地规则引擎</string>
     <string name="engine_rule_express">快递取件码</string>
     <string name="engine_rule_food">外卖与饮品取餐码</string>
     <string name="engine_rule_queue_ticket">排队号与票务凭证</string>
     <string name="engine_custom_regex_title">自定义正则表达式</string>
-    <string name="engine_custom_regex_desc">按行填写额外匹配规则，命中的首个分组或全文作为取件码</string>
+    <string name="engine_custom_regex_desc">每行一条正则，默认提取首个分组</string>
     <string name="engine_custom_regex_hint">例如 取件码[:：]?\\s*([A-Z0-9-]{4,12})</string>
     <string name="engine_section_cloud">云端模型</string>
     <string name="engine_provider_label">服务商预设</string>
@@ -115,16 +137,34 @@
     <string name="engine_provider_gemini">Google Gemini</string>
     <string name="engine_provider_custom">自定义</string>
     <string name="engine_base_url">接口地址</string>
-    <string name="engine_api_key">API Key（本地加密存储）</string>
+    <string name="engine_api_key">API Key</string>
     <string name="engine_model_name">模型名称</string>
+    <string name="engine_model_not_set">未设置</string>
+    <string name="engine_model_preset_header">内置推荐模型</string>
+    <string name="engine_model_remote_header">远端模型列表</string>
+    <string name="engine_model_search_hint">搜索模型名称</string>
+    <string name="engine_model_fetch">获取列表</string>
+    <string name="engine_model_refresh">刷新</string>
+    <string name="engine_model_fetching">拉取中…</string>
+    <string name="engine_model_no_match">没有匹配的模型</string>
+    <string name="engine_model_error_missing_key">未填写 API Key，请先配置或直接选择内置推荐模型</string>
+    <string name="engine_model_error_invalid_url">接口地址无效，无法推导 /models 地址</string>
+    <string name="engine_model_error_unsupported">当前服务商未返回可用模型列表，可直接使用内置推荐或手动输入</string>
+    <string name="engine_model_error_failed">获取失败（%1$s），仍可选择内置推荐或手动输入</string>
+    <string name="engine_model_manual_entry">手动输入模型名</string>
+    <string name="engine_model_manual_desc">使用自定义模型 ID</string>
+    <string name="engine_model_manual_hint">输入模型 ID（如 qwen-vl-plus）</string>
     <string name="engine_cloud_mode">调用方式</string>
-    <string name="engine_deepseek_text_hint">DeepSeek 为纯文本模型，已自动切换为本地 OCR + 云端文本精炼</string>
+    <string name="engine_cloud_mode_vision_desc">直接上传压缩截图给视觉模型</string>
+    <string name="engine_cloud_mode_text_desc">先本地 OCR 提取文字，再交给云端文本模型</string>
+    <string name="engine_deepseek_text_hint">DeepSeek 为纯文本模型，已切换为本地 OCR + 文本</string>
     <string name="engine_custom_prompt">自定义提示词</string>
-    <string name="engine_custom_prompt_desc">留空时使用内置 JSON 结构化提示词</string>
+    <string name="engine_custom_prompt_desc">留空则使用默认提示词</string>
     <string name="engine_test_connection">测试连通性</string>
     <string name="engine_testing">测试中…</string>
     <string name="engine_test_ok">连通正常 · %1$d ms</string>
     <string name="engine_test_fail">连接失败：%1$s</string>
+    <string name="engine_view_cloud_logs">查看云端日志</string>
     <string name="engine_save_config">保存配置</string>
     <string name="engine_saved_toast">引擎配置已保存</string>
 
@@ -132,12 +172,12 @@
     <string name="settings_title">设置</string>
     <string name="settings_section_runtime">运行模式</string>
     <string name="settings_mode_accessibility_desc">通过系统无障碍接口截屏，无需 Root</string>
-    <string name="settings_mode_root_desc">零落盘内存管道截屏，无需开启无障碍，可绕过截屏限制</string>
+    <string name="settings_mode_root_desc">内存管道截屏，无需无障碍，切入与启动时自动补齐权限</string>
     <string name="settings_root_denied_toast">未获取到 Root 权限，已切回标准无障碍模式</string>
-    <string name="settings_root_granted_toast">已切换至 Root 极速模式</string>
-    <string name="settings_root_one_click">一键静默配置权限</string>
-    <string name="settings_root_configuring">配置中…</string>
-    <string name="settings_root_done_toast">已完成静默权限配置</string>
+    <string name="settings_root_granted_toast">已切换至 Root 极速模式并完成权限检查</string>
+    <string name="settings_root_one_click">重新检测并补齐权限</string>
+    <string name="settings_root_configuring">检测与配置中…</string>
+    <string name="settings_root_done_toast">已完成权限补齐</string>
     <string name="settings_check_notification">通知发送权限</string>
     <string name="settings_check_promoted">实时更新推广通知</string>
     <string name="settings_check_accessibility">无障碍截屏服务</string>
@@ -157,10 +197,16 @@
     <string name="settings_hyperos_detected">已检测到焦点协议 v%1$d</string>
     <string name="settings_hyperos_not_detected">当前设备未检测到焦点协议</string>
     <string name="settings_save_debug_screenshots">保存调试截图</string>
-    <string name="settings_save_debug_screenshots_desc">默认仅内存处理；开启后以 WebP 保留最近 20 张且 7 天自动清理</string>
-    <string name="settings_clear_cache">清空截图与调试日志</string>
+    <string name="settings_save_debug_screenshots_desc">默认仅内存处理；开启后保留最近 20 张且 7 天自动清理</string>
+    <string name="settings_clear_cache">清空截图与提取缓存</string>
     <string name="settings_clear_cache_desc">当前占用 %1$s</string>
-    <string name="settings_cache_cleared_toast">已清空缓存与日志</string>
+    <string name="settings_cache_cleared_toast">已清空缓存</string>
+
+    <string name="settings_section_diagnostics">诊断与日志</string>
+    <string name="settings_logs_entry">运行日志</string>
+    <string name="settings_logs_subtitle">查看截屏、权限配置与云端 API 详情</string>
+    <string name="settings_logs_count">%1$d 条</string>
+    <string name="settings_logs_error_badge">%1$d 异常</string>
 
     <string name="settings_section_appearance">外观</string>
     <string name="settings_theme_mode">深浅色模式</string>
@@ -176,6 +222,28 @@
     <string name="settings_lang_en">English</string>
 
     <string name="settings_about_entry">关于 CustomLand</string>
+
+    <!-- Log Center Screen -->
+    <string name="logs_title">运行日志</string>
+    <string name="logs_search_hint">搜索日志标题、标签或详情</string>
+    <string name="logs_filter_all">全部</string>
+    <string name="logs_filter_runtime">软件运行</string>
+    <string name="logs_filter_permission">权限设置</string>
+    <string name="logs_filter_cloud">云端 API</string>
+    <string name="logs_filter_errors_only">仅看异常</string>
+    <string name="logs_copy_all">复制脱敏日志</string>
+    <string name="logs_export_txt">导出日志 (.txt)</string>
+    <string name="logs_clear_all">清空日志</string>
+    <string name="logs_copy_single">复制此条</string>
+    <string name="logs_copied_toast">已复制脱敏日志</string>
+    <string name="logs_exported_toast">日志已导出</string>
+    <string name="logs_export_failed_toast">导出失败，请重试</string>
+    <string name="logs_cleared_toast">日志已清空</string>
+    <string name="logs_empty_title">暂无日志记录</string>
+    <string name="logs_empty_desc">截屏提取、权限检测与云端请求将在此留档</string>
+    <string name="logs_clear_confirm_title">清空全部运行日志</string>
+    <string name="logs_clear_confirm_desc">此操作仅清除日志记录，不影响已保存的取件码</string>
+    <string name="logs_more_actions">更多操作</string>
 
     <!-- Detail Screen -->
     <string name="detail_title">识别详情</string>
@@ -197,6 +265,7 @@
     <string name="detail_no_screenshot">未保存截图（默认内存处理）</string>
     <string name="detail_section_ocr">本地 OCR 原文</string>
     <string name="detail_no_ocr">无本地 OCR 文本</string>
+    <string name="detail_section_reasoning">模型思考过程</string>
     <string name="detail_section_ai">云端响应</string>
     <string name="detail_no_ai">本次未调用云端模型</string>
     <string name="detail_copy_log">复制脱敏诊断日志</string>
@@ -207,8 +276,12 @@
     <string name="about_github">项目主页（GitHub）</string>
     <string name="about_github_sub">LntanoMinecraft/CustomLand</string>
     <string name="about_coolapk">开发者酷安</string>
-    <string name="about_coolapk_sub">coolapk.com/u/34054336</string>
-    <string name="about_license_note">基于 BSD 3-Clause 开源 · 致谢原项目 MUKAPP/CustomLand</string>
+    <string name="about_coolapk_sub">Lntano</string>
+    <string name="about_orig_github">原项目地址（GitHub）</string>
+    <string name="about_orig_github_sub">MUKAPP/CustomLand</string>
+    <string name="about_orig_coolapk">原作者酷安</string>
+    <string name="about_orig_coolapk_sub">MUKMIUI控</string>
+    <string name="about_license_note">BSD 3-Clause · 基于 MUKAPP/CustomLand</string>
 
     <!-- Common -->
     <string name="action_confirm">确定</string>

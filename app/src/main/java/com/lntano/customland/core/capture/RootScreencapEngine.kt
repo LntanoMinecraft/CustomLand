@@ -3,6 +3,8 @@ package com.lntano.customland.core.capture
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
+import com.lntano.customland.core.log.AppLogger
+import com.lntano.customland.data.db.LogLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
@@ -19,12 +21,51 @@ import java.util.concurrent.TimeUnit
 class RootScreencapEngine {
 
     suspend fun capture(): Result<Bitmap> = withContext(Dispatchers.IO) {
+        val rawStart = System.currentTimeMillis()
         val rawAttempt = captureRawPipe()
         if (rawAttempt.isSuccess) {
+            val bmp = rawAttempt.getOrThrow()
+            val elapsed = System.currentTimeMillis() - rawStart
+            AppLogger.runtime(
+                tag = "RootCapture",
+                title = "Root 原始流截屏成功",
+                summary = "${bmp.width}x${bmp.height} · $elapsed ms（零落盘）",
+                durationMs = elapsed
+            )
             return@withContext rawAttempt
         }
+
+        val rawError = rawAttempt.exceptionOrNull()?.message ?: "unknown"
         Log.w(TAG, "Raw screencap pipe failed, falling back to in-memory PNG pipe", rawAttempt.exceptionOrNull())
-        capturePngPipe()
+        AppLogger.runtime(
+            tag = "RootCapture",
+            title = "原始流解码回退 PNG",
+            summary = "原因：$rawError",
+            level = LogLevel.WARN
+        )
+
+        val pngStart = System.currentTimeMillis()
+        val pngAttempt = capturePngPipe()
+        val pngElapsed = System.currentTimeMillis() - pngStart
+        if (pngAttempt.isSuccess) {
+            val bmp = pngAttempt.getOrThrow()
+            AppLogger.runtime(
+                tag = "RootCapture",
+                title = "Root PNG 内存流截屏成功",
+                summary = "${bmp.width}x${bmp.height} · $pngElapsed ms",
+                durationMs = pngElapsed
+            )
+        } else {
+            AppLogger.runtime(
+                tag = "RootCapture",
+                title = "Root 截屏失败",
+                summary = pngAttempt.exceptionOrNull()?.message ?: "PNG decode failed",
+                level = LogLevel.ERROR,
+                detailPayload = pngAttempt.exceptionOrNull()?.stackTraceToString(),
+                durationMs = pngElapsed
+            )
+        }
+        pngAttempt
     }
 
     private fun captureRawPipe(): Result<Bitmap> = runCatching {
@@ -56,7 +97,6 @@ class RootScreencapEngine {
         val width = header.int
         val height = header.int
         val pixelFormat = header.int
-        // pixelFormat == 1 corresponds to PIXEL_FORMAT_RGBA_8888
         if (width <= 0 || height <= 0 || width > 8192 || height > 8192) {
             error("Invalid raw screencap dimensions: ${width}x${height}")
         }

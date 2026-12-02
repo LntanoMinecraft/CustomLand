@@ -20,6 +20,7 @@ data class ExtractionLogEntity(
     val ocrRawText: String? = null,
     val aiRequestSummary: String? = null,
     val aiRawResponse: String? = null,
+    val reasoningContent: String? = null,
     val isSuccess: Boolean,
     val errorMessage: String? = null,
     val createdAt: Long = System.currentTimeMillis()

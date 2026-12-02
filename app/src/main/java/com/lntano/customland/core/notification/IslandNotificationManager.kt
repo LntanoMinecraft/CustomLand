@@ -6,6 +6,8 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.lntano.customland.R
+import com.lntano.customland.core.log.AppLogger
+import com.lntano.customland.data.db.LogLevel
 import com.lntano.customland.data.db.PickupRecordEntity
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -83,7 +85,22 @@ class IslandNotificationManager(context: Context) {
             notificationId = notificationId,
             hyperOsCompatEnabled = hyperOsCompatEnabled
         )
-        runCatching { notificationManager.notify(notificationId, notification) }
+        runCatching {
+            notificationManager.notify(notificationId, notification)
+            val hyperOsActive = hyperOsCompatEnabled && HyperOsFocusAdapter.isHyperOsFocusSupported(appContext)
+            AppLogger.runtime(
+                tag = "LiveUpdate",
+                title = "已推送上岛通知",
+                summary = "${record.merchant} · ${record.code} · id=$notificationId${if (hyperOsActive) " · HyperOS" else ""}"
+            )
+        }.onFailure { err ->
+            AppLogger.runtime(
+                tag = "LiveUpdate",
+                title = "通知发送失败",
+                summary = err.message ?: err.javaClass.simpleName,
+                level = LogLevel.ERROR
+            )
+        }
         return notificationId
     }
 

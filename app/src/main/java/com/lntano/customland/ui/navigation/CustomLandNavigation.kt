@@ -23,6 +23,7 @@ import com.lntano.customland.ui.about.AboutScreen
 import com.lntano.customland.ui.detail.DetailScreen
 import com.lntano.customland.ui.engine.EngineScreen
 import com.lntano.customland.ui.home.HomeScreen
+import com.lntano.customland.ui.log.LogScreen
 import com.lntano.customland.ui.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
@@ -40,6 +41,9 @@ data class RouteDetail(val recordId: Long)
 
 @Serializable
 data object RouteAbout
+
+@Serializable
+data class RouteLogs(val initialCategory: String? = null)
 
 @Composable
 fun CustomLandAppRoot(
@@ -62,7 +66,7 @@ fun CustomLandAppRoot(
         currentDestination.hasRoute<RouteHome>() -> MainTab.HOME
         currentDestination.hasRoute<RouteEngine>() -> MainTab.ENGINE
         currentDestination.hasRoute<RouteSettings>() -> MainTab.SETTINGS
-        else -> null // Sub-screens (Detail / About) automatically hide navigation chrome
+        else -> null // Sub-screens (Detail / About / Logs) hide floating navigation bar
     }
 
     val navigateToTab: (MainTab) -> Unit = { tab ->
@@ -108,11 +112,14 @@ fun CustomLandAppRoot(
                         )
                     }
                     composable<RouteEngine> {
-                        EngineScreen()
+                        EngineScreen(
+                            onOpenLogs = { category -> navController.navigate(RouteLogs(category)) }
+                        )
                     }
                     composable<RouteSettings> {
                         SettingsScreen(
-                            onOpenAbout = { navController.navigate(RouteAbout) }
+                            onOpenAbout = { navController.navigate(RouteAbout) },
+                            onOpenLogs = { category -> navController.navigate(RouteLogs(category)) }
                         )
                     }
                     composable<RouteDetail> { entry ->
@@ -124,6 +131,13 @@ fun CustomLandAppRoot(
                     }
                     composable<RouteAbout> {
                         AboutScreen(
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+                    composable<RouteLogs> { entry ->
+                        val args = entry.toRoute<RouteLogs>()
+                        LogScreen(
+                            initialCategory = args.initialCategory,
                             onNavigateBack = { navController.popBackStack() }
                         )
                     }

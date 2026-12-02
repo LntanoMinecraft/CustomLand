@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CustomLand</string>
-    <string name="app_tagline">Offline pickup code extractor and live notifications</string>
+    <string name="app_tagline">Local pickup code extractor &amp; live notifications</string>
 
     <!-- Navigation -->
     <string name="nav_home">Pickups</string>
@@ -45,6 +45,20 @@
     <string name="cloud_mode_vision">Vision Direct</string>
     <string name="cloud_mode_ocr_text">Local OCR + Text</string>
 
+    <!-- Thinking Effort -->
+    <string name="thinking_effort_title">Thinking Effort</string>
+    <string name="thinking_effort_desc">Off reduces latency; raise for complex screens</string>
+    <string name="thinking_effort_auto">Default</string>
+    <string name="thinking_effort_auto_desc">Send no thinking fields; follow server default</string>
+    <string name="thinking_effort_off">Off (Fastest)</string>
+    <string name="thinking_effort_off_desc">Disable extended reasoning for lowest latency</string>
+    <string name="thinking_effort_low">Low</string>
+    <string name="thinking_effort_low_desc">Light reasoning balancing speed and accuracy</string>
+    <string name="thinking_effort_medium">Medium</string>
+    <string name="thinking_effort_medium_desc">Moderate reasoning for cluttered layouts</string>
+    <string name="thinking_effort_high">High</string>
+    <string name="thinking_effort_high_desc">Deep reasoning for dense multi-order screens</string>
+
     <!-- Sources & Engines -->
     <string name="source_screenshot">Capture</string>
     <string name="source_notification">Notification</string>
@@ -62,19 +76,19 @@
     <string name="home_filter_all">All</string>
     <string name="home_pick_image">Pick Image</string>
     <string name="home_clear_picked">Clear Picked</string>
-    <string name="home_permission_banner_title">Permissions Needed</string>
-    <string name="home_permission_banner_desc">Enable notification or capture access to post pickup pills</string>
-    <string name="home_permission_fix_root">Auto Setup</string>
+    <string name="home_permission_banner_title">Permissions Off</string>
+    <string name="home_permission_banner_desc">Grant notification and capture permissions</string>
+    <string name="home_permission_fix_root">Auto Grant</string>
     <string name="home_permission_go_settings">Settings</string>
     <string name="home_promoted_banner_title">Enable Live Updates</string>
     <string name="home_promoted_banner_desc">Allow promoted ongoing notifications for status bar pills</string>
     <string name="home_promoted_action">Allow</string>
     <string name="home_empty_active_title">No active codes</string>
-    <string name="home_empty_active_desc">Tap the Quick Settings tile, pick a screenshot, or share an image</string>
+    <string name="home_empty_active_desc">Extract via tile, share sheet, or photo picker</string>
     <string name="home_empty_picked_title">No picked-up records</string>
-    <string name="home_empty_picked_desc">Completed codes will be archived here</string>
+    <string name="home_empty_picked_desc">Completed codes are archived here</string>
     <string name="home_empty_all_title">No records yet</string>
-    <string name="home_empty_all_desc">Use Pick Image above or trigger capture from Quick Settings</string>
+    <string name="home_empty_all_desc">Extract via tile, share sheet, or photo picker</string>
     <string name="home_card_copy">Copy</string>
     <string name="home_card_repost">Pin Again</string>
     <string name="home_card_picked">Picked Up</string>
@@ -87,24 +101,32 @@
     <!-- Engine Screen -->
     <string name="engine_title">Engine</string>
     <string name="engine_section_strategy">Recognition Strategy</string>
-    <string name="engine_strategy_hybrid_desc">Run offline OCR first, fall back to cloud model if needed</string>
-    <string name="engine_strategy_local_desc">Fully offline with zero network requests</string>
-    <string name="engine_strategy_cloud_desc">Send preprocessed image directly to cloud vision model</string>
-    <string name="engine_section_notification">Direct Notification Extraction</string>
+    <string name="engine_strategy_row_title">Mode</string>
+    <string name="engine_strategy_hybrid_desc">Local OCR first, fall back to cloud model if missed</string>
+    <string name="engine_strategy_local_desc">Strictly local with zero network requests</string>
+    <string name="engine_strategy_cloud_desc">Send directly to cloud model</string>
+    <string name="engine_section_notification">Auto Notification Extraction</string>
     <string name="engine_notif_enable">Auto-extract from notifications</string>
     <string name="engine_notif_enable_desc">Parsed strictly offline, never uploaded to cloud</string>
     <string name="engine_notif_permission_missing">Notification access not granted</string>
     <string name="engine_notif_grant">Grant</string>
     <string name="engine_notif_packages_title">Watched Apps</string>
     <string name="engine_notif_packages_count">%1$d apps selected</string>
-    <string name="engine_notif_add_package">Add Package</string>
+    <string name="engine_notif_packages_preview">%1$d selected (%2$s)</string>
+    <string name="engine_notif_add_package">Add Package Manually</string>
     <string name="engine_notif_package_hint">e.g. com.cainiao.wireless</string>
+    <string name="app_picker_search_hint">Search app name or package</string>
+    <string name="app_picker_filter_enabled">Enabled</string>
+    <string name="app_picker_filter_all">All</string>
+    <string name="app_picker_loading">Loading installed apps…</string>
+    <string name="app_picker_empty">No matching apps</string>
+    <string name="app_picker_uninstalled_tag">Not installed</string>
     <string name="engine_section_local_rules">Local Rule Engine</string>
     <string name="engine_rule_express">Parcel pickup codes</string>
     <string name="engine_rule_food">Food &amp; drink pickup numbers</string>
     <string name="engine_rule_queue_ticket">Queue &amp; ticket numbers</string>
     <string name="engine_custom_regex_title">Custom Regex Rules</string>
-    <string name="engine_custom_regex_desc">One pattern per line; first capture group or full match is used</string>
+    <string name="engine_custom_regex_desc">One regex per line; extracts first capture group</string>
     <string name="engine_custom_regex_hint">e.g. Pickup[: ]+([A-Z0-9-]{4,12})</string>
     <string name="engine_section_cloud">Cloud Model</string>
     <string name="engine_provider_label">Provider Preset</string>
@@ -115,29 +137,47 @@
     <string name="engine_provider_gemini">Google Gemini</string>
     <string name="engine_provider_custom">Custom</string>
     <string name="engine_base_url">Endpoint URL</string>
-    <string name="engine_api_key">API Key (Encrypted locally)</string>
-    <string name="engine_model_name">Model Name</string>
+    <string name="engine_api_key">API Key</string>
+    <string name="engine_model_name">Model</string>
+    <string name="engine_model_not_set">Not set</string>
+    <string name="engine_model_preset_header">Recommended Models</string>
+    <string name="engine_model_remote_header">Remote Models</string>
+    <string name="engine_model_search_hint">Filter models</string>
+    <string name="engine_model_fetch">Fetch</string>
+    <string name="engine_model_refresh">Refresh</string>
+    <string name="engine_model_fetching">Fetching…</string>
+    <string name="engine_model_no_match">No matching models</string>
+    <string name="engine_model_error_missing_key">API Key is empty. Enter a key or pick a recommended model below.</string>
+    <string name="engine_model_error_invalid_url">Invalid endpoint URL; cannot derive /models.</string>
+    <string name="engine_model_error_unsupported">Endpoint returned no models; use recommended models or enter manually.</string>
+    <string name="engine_model_error_failed">Fetch failed (%1$s). You can still pick a preset or enter manually.</string>
+    <string name="engine_model_manual_entry">Manual Model Name</string>
+    <string name="engine_model_manual_desc">Type a custom model identifier</string>
+    <string name="engine_model_manual_hint">Enter model ID (e.g. qwen-vl-plus)</string>
     <string name="engine_cloud_mode">Request Mode</string>
-    <string name="engine_deepseek_text_hint">DeepSeek is text-only; switched to Local OCR + Cloud Text</string>
+    <string name="engine_cloud_mode_vision_desc">Send compressed screenshot to vision model</string>
+    <string name="engine_cloud_mode_text_desc">Run local OCR first, then refine via cloud text model</string>
+    <string name="engine_deepseek_text_hint">DeepSeek is text-only; switched to Local OCR + Text</string>
     <string name="engine_custom_prompt">Custom Prompt</string>
-    <string name="engine_custom_prompt_desc">Leave blank to use built-in structured JSON prompt</string>
+    <string name="engine_custom_prompt_desc">Leave blank to use default prompt</string>
     <string name="engine_test_connection">Test Connection</string>
     <string name="engine_testing">Testing…</string>
     <string name="engine_test_ok">Connected · %1$d ms</string>
     <string name="engine_test_fail">Failed: %1$s</string>
+    <string name="engine_view_cloud_logs">View Cloud Logs</string>
     <string name="engine_save_config">Save</string>
     <string name="engine_saved_toast">Engine settings saved</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_runtime">Runtime Mode</string>
-    <string name="settings_mode_accessibility_desc">Captures via Android Accessibility API without Root</string>
-    <string name="settings_mode_root_desc">Zero-disk memory pipe capture, no accessibility needed, bypasses FLAG_SECURE</string>
-    <string name="settings_root_denied_toast">Root access unavailable, reverted to Standard mode</string>
-    <string name="settings_root_granted_toast">Switched to Root Fast mode</string>
-    <string name="settings_root_one_click">Silent Permission Setup</string>
-    <string name="settings_root_configuring">Configuring…</string>
-    <string name="settings_root_done_toast">Silent permission setup complete</string>
+    <string name="settings_mode_accessibility_desc">Captures via Accessibility API without Root</string>
+    <string name="settings_mode_root_desc">In-memory pipe capture, no accessibility needed, auto-grants permissions</string>
+    <string name="settings_root_denied_toast">Root access unavailable, reverted to Accessibility mode</string>
+    <string name="settings_root_granted_toast">Switched to Root Fast mode and verified permissions</string>
+    <string name="settings_root_one_click">Recheck &amp; Grant Permissions</string>
+    <string name="settings_root_configuring">Checking…</string>
+    <string name="settings_root_done_toast">Permission provisioning complete</string>
     <string name="settings_check_notification">Post Notifications</string>
     <string name="settings_check_promoted">Promoted Live Updates</string>
     <string name="settings_check_accessibility">Accessibility Service</string>
@@ -157,10 +197,16 @@
     <string name="settings_hyperos_detected">Focus protocol v%1$d detected</string>
     <string name="settings_hyperos_not_detected">Focus protocol not detected</string>
     <string name="settings_save_debug_screenshots">Save Debug Screenshots</string>
-    <string name="settings_save_debug_screenshots_desc">In-memory by default; keeps up to 20 WebP files for 7 days when enabled</string>
-    <string name="settings_clear_cache">Clear Screenshots &amp; Logs</string>
+    <string name="settings_save_debug_screenshots_desc">In-memory by default; keeps up to 20 files for 7 days</string>
+    <string name="settings_clear_cache">Clear Screenshots &amp; Cache</string>
     <string name="settings_clear_cache_desc">Using %1$s</string>
-    <string name="settings_cache_cleared_toast">Cache and logs cleared</string>
+    <string name="settings_cache_cleared_toast">Cache cleared</string>
+
+    <string name="settings_section_diagnostics">Diagnostics</string>
+    <string name="settings_logs_entry">Runtime Logs</string>
+    <string name="settings_logs_subtitle">Inspect capture, permission, and cloud API events</string>
+    <string name="settings_logs_count">%1$d logs</string>
+    <string name="settings_logs_error_badge">%1$d errors</string>
 
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme_mode">Theme</string>
@@ -176,6 +222,28 @@
     <string name="settings_lang_en">English</string>
 
     <string name="settings_about_entry">About CustomLand</string>
+
+    <!-- Log Center Screen -->
+    <string name="logs_title">Runtime Logs</string>
+    <string name="logs_search_hint">Search title, tag, or details</string>
+    <string name="logs_filter_all">All</string>
+    <string name="logs_filter_runtime">Runtime</string>
+    <string name="logs_filter_permission">Permissions</string>
+    <string name="logs_filter_cloud">Cloud API</string>
+    <string name="logs_filter_errors_only">Errors Only</string>
+    <string name="logs_copy_all">Copy Sanitized Logs</string>
+    <string name="logs_export_txt">Export Logs (.txt)</string>
+    <string name="logs_clear_all">Clear Logs</string>
+    <string name="logs_copy_single">Copy Entry</string>
+    <string name="logs_copied_toast">Sanitized logs copied</string>
+    <string name="logs_exported_toast">Logs exported</string>
+    <string name="logs_export_failed_toast">Export failed, please retry</string>
+    <string name="logs_cleared_toast">Logs cleared</string>
+    <string name="logs_empty_title">No logs yet</string>
+    <string name="logs_empty_desc">Capture, permission, and cloud API events will appear here</string>
+    <string name="logs_clear_confirm_title">Clear all runtime logs?</string>
+    <string name="logs_clear_confirm_desc">Removes log history only; saved pickup records stay intact</string>
+    <string name="logs_more_actions">More actions</string>
 
     <!-- Detail Screen -->
     <string name="detail_title">Details</string>
@@ -197,6 +265,7 @@
     <string name="detail_no_screenshot">Not saved (in-memory only)</string>
     <string name="detail_section_ocr">Local OCR Text</string>
     <string name="detail_no_ocr">No local OCR output</string>
+    <string name="detail_section_reasoning">Model Reasoning</string>
     <string name="detail_section_ai">Cloud Response</string>
     <string name="detail_no_ai">Cloud model was not invoked</string>
     <string name="detail_copy_log">Copy Redacted Log</string>
@@ -204,11 +273,15 @@
 
     <!-- About Screen -->
     <string name="about_title">About</string>
-    <string name="about_github">GitHub Repository</string>
+    <string name="about_github">Project Repository (GitHub)</string>
     <string name="about_github_sub">LntanoMinecraft/CustomLand</string>
     <string name="about_coolapk">Developer on Coolapk</string>
-    <string name="about_coolapk_sub">coolapk.com/u/34054336</string>
-    <string name="about_license_note">BSD 3-Clause License · Forked from MUKAPP/CustomLand</string>
+    <string name="about_coolapk_sub">Lntano</string>
+    <string name="about_orig_github">Original Repository (GitHub)</string>
+    <string name="about_orig_github_sub">MUKAPP/CustomLand</string>
+    <string name="about_orig_coolapk">Original Author on Coolapk</string>
+    <string name="about_orig_coolapk_sub">MUKMIUI控</string>
+    <string name="about_license_note">BSD 3-Clause · Based on MUKAPP/CustomLand</string>
 
     <!-- Common -->
     <string name="action_confirm">Confirm</string>

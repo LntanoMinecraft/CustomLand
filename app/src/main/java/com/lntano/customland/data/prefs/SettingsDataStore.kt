@@ -57,6 +57,9 @@ class SettingsDataStore(context: Context) {
                 } else {
                     CloudRequestMode.LOCAL_OCR_THEN_CLOUD_TEXT
                 },
+                thinkingEffort = prefs[KEY_CLOUD_THINKING_EFFORT]?.let {
+                    runCatching { ThinkingEffort.valueOf(it) }.getOrNull()
+                } ?: ThinkingEffort.OFF,
                 customPrompt = prefs[KEY_CUSTOM_PROMPT] ?: "",
                 themeMode = prefs[KEY_THEME_MODE]?.let {
                     runCatching { ThemeMode.valueOf(it) }.getOrNull()
@@ -111,17 +114,23 @@ class SettingsDataStore(context: Context) {
         it[KEY_WATCHED_PACKAGES] = packages
     }
 
+    suspend fun updateThinkingEffort(effort: ThinkingEffort) = dataStore.edit {
+        it[KEY_CLOUD_THINKING_EFFORT] = effort.name
+    }
+
     suspend fun updateCloudConfig(
         preset: AiProviderPreset,
         endpoint: String,
         model: String,
         requestMode: CloudRequestMode,
+        thinkingEffort: ThinkingEffort,
         customPrompt: String
     ) = dataStore.edit {
         it[KEY_PROVIDER_PRESET] = preset.id
         it[KEY_CLOUD_ENDPOINT] = endpoint.trim()
         it[KEY_CLOUD_MODEL] = model.trim()
         it[KEY_CLOUD_REQUEST_MODE] = requestMode.name
+        it[KEY_CLOUD_THINKING_EFFORT] = thinkingEffort.name
         it[KEY_CUSTOM_PROMPT] = customPrompt
     }
 
@@ -161,6 +170,7 @@ class SettingsDataStore(context: Context) {
         val KEY_CLOUD_ENDPOINT = stringPreferencesKey("cloud_endpoint")
         val KEY_CLOUD_MODEL = stringPreferencesKey("cloud_model")
         val KEY_CLOUD_REQUEST_MODE = stringPreferencesKey("cloud_request_mode")
+        val KEY_CLOUD_THINKING_EFFORT = stringPreferencesKey("cloud_thinking_effort")
         val KEY_CUSTOM_PROMPT = stringPreferencesKey("custom_prompt")
 
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")

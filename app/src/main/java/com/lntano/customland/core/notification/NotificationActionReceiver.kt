@@ -10,6 +10,7 @@ import android.os.Looper
 import android.widget.Toast
 import com.lntano.customland.CustomLandApp
 import com.lntano.customland.R
+import com.lntano.customland.core.log.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -30,6 +31,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     val clipboard =
                         context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(ClipData.newPlainText("pickup_code", code))
+                    AppLogger.runtime(
+                        tag = "LiveUpdate",
+                        title = "通知按钮：复制取件码",
+                        summary = "已复制 $code"
+                    )
                     showToast(context, context.getString(R.string.notif_copied_toast, code))
                 }
             }
@@ -50,6 +56,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
                         if (notificationId > 0) {
                             app.notificationManager.cancel(notificationId)
                         }
+                        AppLogger.runtime(
+                            tag = "LiveUpdate",
+                            title = "通知按钮：已取件",
+                            summary = "recordId=$recordId · notifId=$notificationId"
+                        )
                         showToast(context, context.getString(R.string.notif_marked_picked_toast))
                     } finally {
                         pendingResult.finish()
@@ -63,6 +74,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     val launchIntent = context.packageManager.getLaunchIntentForPackage(sourcePackage)
                     if (launchIntent != null) {
                         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        AppLogger.runtime(
+                            tag = "LiveUpdate",
+                            title = "通知按钮：打开原应用",
+                            summary = sourcePackage
+                        )
                         runCatching { context.startActivity(launchIntent) }
                     } else {
                         showToast(context, context.getString(R.string.notif_open_app_failed))

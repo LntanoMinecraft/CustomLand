@@ -15,6 +15,7 @@ import com.lntano.customland.core.ai.CloudRecognitionOutcome
 import com.lntano.customland.core.capture.ImagePreprocessor
 import com.lntano.customland.core.capture.RootUnavailableException
 import com.lntano.customland.core.capture.ScreenCaptureManager
+import com.lntano.customland.core.log.AppLogger
 import com.lntano.customland.core.notification.IslandNotificationManager
 import com.lntano.customland.core.ocr.ExtractionResult
 import com.lntano.customland.core.ocr.OcrEngine
@@ -22,6 +23,7 @@ import com.lntano.customland.core.ocr.PickupRuleParser
 import com.lntano.customland.core.ocr.RuleConfig
 import com.lntano.customland.data.db.EngineType
 import com.lntano.customland.data.db.ExtractionLogEntity
+import com.lntano.customland.data.db.LogLevel
 import com.lntano.customland.data.db.PickupRecordEntity
 import com.lntano.customland.data.db.RecordStatus
 import com.lntano.customland.data.db.SourceType
@@ -116,6 +118,12 @@ class ExtractionCoordinator(
             val bitmap = decodeUriBitmap(uri)
             if (bitmap == null) {
                 notificationManager.cancel(progressNotifId)
+                AppLogger.runtime(
+                    tag = "Pipeline",
+                    title = "图片解码失败",
+                    summary = "来源：${sourceType.name}",
+                    level = LogLevel.ERROR
+                )
                 return@withContext ExtractionOutcome.Failure("Unable to decode selected image")
             }
             try {
@@ -159,6 +167,12 @@ class ExtractionCoordinator(
         ) ?: return@withContext null
 
         if (pickupRepository.isDuplicateActiveCode(parsed.code, DEDUP_WINDOW_MS)) {
+            AppLogger.runtime(
+                tag = "NotifDirect",
+                title = "通知防抖跳过重复码",
+                summary = "${parsed.code}（$sourcePackage · 30 分钟内已存在）",
+                level = LogLevel.DEBUG
+            )
             return@withContext null
         }
 
@@ -170,6 +184,14 @@ class ExtractionCoordinator(
             screenshotPath = null,
             hyperOsCompat = settings.hyperOsFocusCompat,
             reuseNotifId = null
+        )
+
+        AppLogger.runtime(
+            tag = "NotifDirect",
+            title = "通知直通提取命中",
+            summary = "${parsed.merchant} · ${parsed.code} · $duration ms",
+            detailPayload = "Package: $sourcePackage\nText:\n${combinedText.take(1000)}",
+            durationMs = duration
         )
 
         pickupRepository.insertLog(
@@ -220,13 +242,34 @@ class ExtractionCoordinator(
             when (settings.strategy) {
                 RecognitionStrategy.LOCAL_ONLY -> {
                     val ocrRes = ocrEngine.recognize(processedBitmap)
-                    ocrRawText = ocrRes.getOrNull()?.fullText
+                    val ocrOut = ocrRes.getOrNull()
+                    ocrRawText = ocrOut?.fullText
                     if (ocrRes.isFailure) {
                         lastError = ocrRes.exceptionOrNull()?.message ?: "Local OCR failed"
+                        AppLogger.runtime(
+                            tag = "LocalOcr",
+                            title = "本地 OCR 执行失败",
+                            summary = lastError,
+                            level = LogLevel.ERROR
+                        )
                     } else if (!ocrRawText.isNullOrBlank()) {
                         finalExtraction = PickupRuleParser.parse(ocrRawText, ruleConfig)
-                        if (finalExtraction == null) {
+                        if (finalExtraction != null) {
+                            AppLogger.runtime(
+                                tag = "LocalOcr",
+                                title = "本地 OCR 命中",
+                                summary = "${finalExtraction.code}（置信度 ${(finalExtraction.confidence * 100).toInt()}%）· ${ocrOut.durationMs} ms",
+                                durationMs = ocrOut.durationMs
+                            )
+                        } else {
                             lastError = "No pickup code matched local rules"
+                            AppLogger.runtime(
+                                tag = "LocalOcr",
+                                title = "本地规则未命中",
+                                summary = "纯本地模式结束 · OCR ${ocrOut.durationMs} ms",
+                                level = LogLevel.WARN,
+                                durationMs = ocrOut.durationMs
+                            )
                         }
                     } else {
                         lastError = "No text detected on screen"
@@ -235,14 +278,33 @@ class ExtractionCoordinator(
 
                 RecognitionStrategy.HYBRID_LOCAL_FIRST -> {
                     val ocrRes = ocrEngine.recognize(processedBitmap)
-                    ocrRawText = ocrRes.getOrNull()?.fullText
+                    val ocrOut = ocrRes.getOrNull()
+                    ocrRawText = ocrOut?.fullText
                     val localMatch = ocrRawText?.let { PickupRuleParser.parse(it, ruleConfig) }
 
                     if (localMatch != null && localMatch.confidence >= LOCAL_FAST_PATH_THRESHOLD) {
                         finalExtraction = localMatch
+                        AppLogger.runtime(
+                            tag = "LocalOcr",
+                            title = "本地快路径命中",
+                            summary = "${localMatch.code}（零网络）· ${ocrOut?.durationMs ?: 0} ms",
+                            durationMs = ocrOut?.durationMs
+                        )
                     } else {
+                        val fallbackReason = when {
+                            ocrRes.isFailure -> "本地 OCR 异常"
+                            ocrRawText.isNullOrBlank() -> "未检测到文本"
+                            localMatch == null -> "规则未命中"
+                            else -> "置信度不足(${(localMatch.confidence * 100).toInt()}%)"
+                        }
                         val apiKey = settingsRepository.getApiKey()
                         if (apiKey.isNotBlank() && settings.cloudEndpoint.isNotBlank()) {
+                            AppLogger.runtime(
+                                tag = "Pipeline",
+                                title = "回退云端模型识别",
+                                summary = "原因：$fallbackReason -> ${settings.cloudModel}",
+                                durationMs = ocrOut?.durationMs
+                            )
                             cloudOutcome = invokeCloud(
                                 settings = settings,
                                 apiKey = apiKey,
@@ -255,6 +317,12 @@ class ExtractionCoordinator(
                             finalExtraction = localMatch
                             if (finalExtraction == null) {
                                 lastError = "Local OCR found no match and cloud API key is empty"
+                                AppLogger.runtime(
+                                    tag = "Pipeline",
+                                    title = "本地未命中且未配置云端",
+                                    summary = fallbackReason,
+                                    level = LogLevel.WARN
+                                )
                             }
                         }
                     }
@@ -272,6 +340,7 @@ class ExtractionCoordinator(
                             apiKey = apiKey,
                             model = settings.cloudModel,
                             ocrText = ocrRawText,
+                            thinkingEffort = settings.thinkingEffort,
                             customPrompt = settings.customPrompt
                         )
                     } else {
@@ -280,6 +349,7 @@ class ExtractionCoordinator(
                             apiKey = apiKey,
                             model = settings.cloudModel,
                             bitmap = processedBitmap,
+                            thinkingEffort = settings.thinkingEffort,
                             customPrompt = settings.customPrompt
                         )
                     }
@@ -308,6 +378,7 @@ class ExtractionCoordinator(
                         ocrRawText = ocrRawText,
                         aiRequestSummary = cloudOutcome?.requestSummary,
                         aiRawResponse = cloudOutcome?.rawResponse,
+                        reasoningContent = cloudOutcome?.reasoningContent,
                         isSuccess = true
                     )
                 )
@@ -328,6 +399,7 @@ class ExtractionCoordinator(
                         ocrRawText = ocrRawText,
                         aiRequestSummary = cloudOutcome?.requestSummary,
                         aiRawResponse = cloudOutcome?.rawResponse,
+                        reasoningContent = cloudOutcome?.reasoningContent,
                         isSuccess = false,
                         errorMessage = reason
                     )
@@ -359,6 +431,7 @@ class ExtractionCoordinator(
                 apiKey = apiKey,
                 model = settings.cloudModel,
                 ocrText = ocrText,
+                thinkingEffort = settings.thinkingEffort,
                 customPrompt = settings.customPrompt
             )
         } else {
@@ -367,6 +440,7 @@ class ExtractionCoordinator(
                 apiKey = apiKey,
                 model = settings.cloudModel,
                 bitmap = bitmap,
+                thinkingEffort = settings.thinkingEffort,
                 customPrompt = settings.customPrompt
             )
         }

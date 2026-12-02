@@ -20,13 +20,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.HistoryEdu
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Source
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,7 +57,9 @@ import com.lntano.customland.BuildConfig
 import com.lntano.customland.R
 
 private const val GITHUB_REPO_URL = "https://github.com/LntanoMinecraft/CustomLand"
-private const val COOLAPK_PROFILE_URL = "https://www.coolapk.com/u/34054336"
+private const val COOLAPK_DEV_URL = "https://www.coolapk.com/u/34054336"
+private const val ORIG_GITHUB_REPO_URL = "https://github.com/MUKAPP/CustomLand"
+private const val ORIG_COOLAPK_URL = "https://www.coolapk.com/u/1105973"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,27 +94,29 @@ fun AboutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.TopCenter
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(horizontal = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 // Centered Hero Identity Section
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .fillMaxWidth()
+                        .padding(top = 28.dp, bottom = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Surface(
                         shape = RoundedCornerShape(26.dp),
                         color = Color.White,
-                        shadowElevation = 4.dp,
+                        shadowElevation = 2.dp,
                         modifier = Modifier.size(92.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -136,7 +144,9 @@ fun AboutScreen(
                     ) {
                         Text(
                             text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFeatureSettings = "tnum"
+                            ),
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                         )
@@ -161,14 +171,13 @@ fun AboutScreen(
                     )
                 }
 
-                // Bottom-anchored standard links card
+                // Bottom-anchored 4-link borderless card
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(bottom = 20.dp)
+                        .padding(bottom = 24.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         AboutLinkRow(
@@ -178,22 +187,43 @@ fun AboutScreen(
                             testTag = "about_github_link",
                             onClick = { openExternalUrl(context, GITHUB_REPO_URL) }
                         )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-                        )
+                        AboutLinkDivider()
                         AboutLinkRow(
                             icon = Icons.Outlined.Person,
                             title = stringResource(R.string.about_coolapk),
                             subtitle = stringResource(R.string.about_coolapk_sub),
                             testTag = "about_coolapk_link",
-                            onClick = { openExternalUrl(context, COOLAPK_PROFILE_URL) }
+                            onClick = { openCoolapkOrBrowser(context, COOLAPK_DEV_URL) }
+                        )
+                        AboutLinkDivider()
+                        AboutLinkRow(
+                            icon = Icons.Outlined.Source,
+                            title = stringResource(R.string.about_orig_github),
+                            subtitle = stringResource(R.string.about_orig_github_sub),
+                            testTag = "about_orig_github_link",
+                            onClick = { openExternalUrl(context, ORIG_GITHUB_REPO_URL) }
+                        )
+                        AboutLinkDivider()
+                        AboutLinkRow(
+                            icon = Icons.Outlined.HistoryEdu,
+                            title = stringResource(R.string.about_orig_coolapk),
+                            subtitle = stringResource(R.string.about_orig_coolapk_sub),
+                            testTag = "about_orig_coolapk_link",
+                            onClick = { openCoolapkOrBrowser(context, ORIG_COOLAPK_URL) }
                         )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun AboutLinkDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 20.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f)
+    )
 }
 
 @Composable
@@ -245,6 +275,17 @@ private fun AboutLinkRow(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+private fun openCoolapkOrBrowser(context: Context, webUrl: String) {
+    val coolapkIntent = Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)).apply {
+        setPackage("com.coolapk.market")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val openedNative = runCatching { context.startActivity(coolapkIntent) }.isSuccess
+    if (!openedNative) {
+        openExternalUrl(context, webUrl)
     }
 }
 

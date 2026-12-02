@@ -89,7 +89,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshPermissions() {
         viewModelScope.launch {
-            permissionsState.value = app.rootPermissionHelper.inspectStatus(checkRoot = false)
+            val snapshot = app.rootPermissionHelper.inspectStatus(checkRoot = false)
+            permissionsState.value = snapshot
+            val settings = app.settingsRepository.currentSettings()
+            if (settings.runMode == RunMode.ROOT && snapshot.hasAnyMissingForRootMode) {
+                app.rootPermissionHelper.ensureRootPermissionsIfNeeded("主界面恢复检测")
+                permissionsState.value = app.rootPermissionHelper.inspectStatus(checkRoot = false)
+            }
         }
     }
 
@@ -162,10 +168,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun runSilentRootFix() {
         viewModelScope.launch {
             val settings = app.settingsRepository.currentSettings()
-            val result = app.rootPermissionHelper.configurePermissionsSilently(
-                includeNotificationListener = settings.notificationExtractionEnabled
-            )
-            refreshPermissions()
+            val result = app.rootPermissionHelper.configurePermissionsSilently()
+            permissionsState.value = app.rootPermissionHelper.inspectStatus(checkRoot = false)
             val msg = if (result.rootGranted) {
                 app.getString(R.string.settings_root_done_toast)
             } else {
