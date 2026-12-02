@@ -7,6 +7,7 @@ import com.lntano.customland.core.log.LogSanitizer
 import com.lntano.customland.core.ocr.ExtractionResult
 import com.lntano.customland.core.ocr.PickupRuleParser
 import com.lntano.customland.data.db.EngineType
+import com.lntano.customland.data.db.IconType
 import com.lntano.customland.data.db.LogLevel
 import com.lntano.customland.data.db.RecordCategory
 import com.lntano.customland.data.prefs.ThinkingEffort
@@ -28,6 +29,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
+import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 
 data class CloudRecognitionOutcome(
@@ -56,9 +59,19 @@ data class ConnectivityTestOutcome(
 class CloudAiRecognizer {
 
     internal val httpClient: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(70, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+
+    private val probeClient: OkHttpClient = httpClient.newBuilder()
+        .connectTimeout(15, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .callTimeout(25, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .build()
 
     private val client: OkHttpClient
@@ -227,7 +240,7 @@ class CloudAiRecognizer {
             var responseBody: String
             var isSuccessful: Boolean
 
-            executeRawCall(endpoint, apiKey, currentPayload).let { (ok, code, body) ->
+            executeRawCall(endpoint, apiKey, currentPayload, probeClient).let { (ok, code, body) ->
                 isSuccessful = ok
                 responseCode = code
                 responseBody = body
@@ -236,7 +249,7 @@ class CloudAiRecognizer {
             if (!isSuccessful && responseCode == 400 && hasThinkingParam) {
                 retried = true
                 currentPayload = buildPingPayload(false)
-                executeRawCall(endpoint, apiKey, currentPayload).let { (ok, code, body) ->
+                executeRawCall(endpoint, apiKey, currentPayload, probeClient).let { (ok, code, body) ->
                     isSuccessful = ok
                     responseCode = code
                     responseBody = body
@@ -282,7 +295,7 @@ class CloudAiRecognizer {
             }
         }.getOrElse { ex ->
             val elapsed = System.currentTimeMillis() - start
-            val errMsg = ex.message ?: ex.javaClass.simpleName
+            val errMsg = formatNetworkError(ex)
             AppLogger.cloudApi(
                 title = "连通性测试异常",
                 summary = "$model · $errMsg",
@@ -414,20 +427,37 @@ class CloudAiRecognizer {
                 )
             }
 
+            val merchant = parsed.merchant.trim().ifEmpty { "识别凭证" }
+            val detailInfo = parsed.detailInfo.trim()
+            val resolvedIconType = parsed.iconType
+                .trim()
+                .takeIf { it.isNotEmpty() }
+                ?.let { rawIcon ->
+                    IconType.entries.firstOrNull {
+                        it.name.equals(rawIcon.replace('-', '_').replace(' ', '_'), ignoreCase = true)
+                    }
+                }
+                ?: PickupRuleParser.inferIconType(
+                    text = "$detailInfo ${parsed.shortTitle}",
+                    merchant = merchant,
+                    category = category
+                )
+
             val extraction = ExtractionResult(
                 category = category,
                 code = extractedCode,
-                merchant = parsed.merchant.trim().ifEmpty { "识别凭证" },
+                merchant = merchant,
                 shortTitle = shortTitle,
-                detailInfo = parsed.detailInfo.trim(),
+                detailInfo = detailInfo,
                 buttonText = parsed.buttonText.trim().ifEmpty { "已取件" },
                 confidence = parsed.confidence.coerceIn(0f, 1f),
-                engineUsed = engineType
+                engineUsed = engineType,
+                iconType = resolvedIconType.name
             )
 
             AppLogger.cloudApi(
                 title = "云端识别成功",
-                summary = "$model · 命中 $extractedCode · HTTP $code · $elapsed ms",
+                summary = "$model · 命中 $extractedCode · ${resolvedIconType.name} · HTTP $code · $elapsed ms",
                 level = LogLevel.INFO,
                 detailPayload = detailDump,
                 durationMs = elapsed,
@@ -445,7 +475,7 @@ class CloudAiRecognizer {
             )
         }.getOrElse { ex ->
             val elapsed = System.currentTimeMillis() - startMs
-            val errMsg = ex.message ?: ex.javaClass.simpleName
+            val errMsg = formatNetworkError(ex)
             AppLogger.cloudApi(
                 title = "云端识别异常",
                 summary = "$model · $errMsg",
@@ -464,10 +494,22 @@ class CloudAiRecognizer {
         }
     }
 
+    private fun formatNetworkError(ex: Throwable): String {
+        val isTimeout = ex is SocketTimeoutException ||
+            ex.cause is SocketTimeoutException ||
+            (ex is InterruptedIOException && ex.message?.contains("timeout", ignoreCase = true) == true)
+        return if (isTimeout) {
+            TIMEOUT_USER_HINT
+        } else {
+            ex.message ?: ex.javaClass.simpleName
+        }
+    }
+
     private fun executeRawCall(
         endpoint: String,
         apiKey: String,
-        payload: String
+        payload: String,
+        targetClient: OkHttpClient = client
     ): Triple<Boolean, Int, String> {
         val request = Request.Builder()
             .url(endpoint)
@@ -476,7 +518,7 @@ class CloudAiRecognizer {
             .post(payload.toRequestBody(JSON_MEDIA_TYPE))
             .build()
 
-        client.newCall(request).execute().use { response ->
+        targetClient.newCall(request).execute().use { response ->
             val body = response.body?.string().orEmpty()
             return Triple(response.isSuccessful, response.code, body)
         }
@@ -552,6 +594,7 @@ class CloudAiRecognizer {
     @Serializable
     private data class CloudJsonSchema(
         val category: String = "OTHER",
+        val iconType: String = "",
         val code: String = "",
         val merchant: String = "",
         val shortTitle: String = "",
@@ -562,6 +605,7 @@ class CloudAiRecognizer {
 
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        private const val TIMEOUT_USER_HINT = "请求超时（请检查网络/分流或改用本地 OCR + 文本模式）"
 
         /**
          * Injects provider-specific thinking / reasoning fields when effort != AUTO.
@@ -614,18 +658,33 @@ class CloudAiRecognizer {
         val DEFAULT_SYSTEM_PROMPT: String = """
 你是一个提取快递取件码、外卖/饮品取餐码、排队号和票务凭证的结构化解析器。
 只输出合法纯 JSON 对象，严禁输出任何 Markdown 代码块或解释性文字。
-若画面中没有有效凭证，请返回 {"code":""}。
+若画面中没有有效凭证（或仅为登录/银行验证码），请返回 {"code":""}。
 
 JSON Schema:
 {
   "category": "EXPRESS | FOOD | QUEUE | TICKET | OTHER",
-  "code": "核心凭证字符，不含前缀词（如 3-2-4018 或 A032）",
-  "merchant": "驿站、品牌或平台名（如 菜鸟驿站、瑞幸咖啡）",
-  "shortTitle": "状态栏胶囊短标题，不超过12字符（如 取件 3-2-4018）",
-  "detailInfo": "简短补充信息（地址/快递公司/商品/桌号，不超过40字）",
+  "iconType": "PACKAGE | RECEIPT | MILK_TEA | COFFEE | BURGER | FRIED_CHICKEN | RICE_BOWL | NOODLES | PIZZA | DESSERT | CAKE | FRUIT | TAKEOUT_BAG | SHOPPING_BAG",
+  "code": "纯核心凭证字符，不含前缀词与空格（如 3-2-4018、A0159、B12）",
+  "merchant": "精简品牌或驿站名（2-8字）",
+  "shortTitle": "简短标题（优先直接填纯凭证 code）",
+  "detailInfo": "简短补充信息（地址/快递公司/商品/检票口，不超过40字）",
   "buttonText": "已取件 或 已取餐 或 已核销",
   "confidence": 0.95
 }
+
+规则：
+1. iconType 映射：快递/驿站/快递柜→PACKAGE；奶茶/果茶→MILK_TEA；咖啡→COFFEE；汉堡/西餐→BURGER；炸鸡/小食→FRIED_CHICKEN；米饭/简餐→RICE_BOWL；面条/粉→NOODLES；披萨→PIZZA；甜品/冰淇淋→DESSERT；蛋糕/面包→CAKE；水果→FRUIT；通用外卖→TAKEOUT_BAG；商超购物→SHOPPING_BAG；车票/检票口/登机口/排号小票/默认→RECEIPT。
+2. merchant 店名缩略：去除括号分店名、商圈名与冗长后缀，例如「瑞幸咖啡(中关村广场店)」→「瑞幸咖啡」、「菜鸟驿站(阳光小区南门3号楼)」→「菜鸟驿站」、「霸王茶姬CHAGEE(万象城店)」→「霸王茶姬」。
+
+示例：
+输入：「【菜鸟驿站】您的顺丰包裹已到阳光花园3号楼驿站，凭取件码 19-5-5726 领取」
+输出：{"category":"EXPRESS","iconType":"PACKAGE","code":"19-5-5726","merchant":"菜鸟驿站","shortTitle":"19-5-5726","detailInfo":"顺丰包裹 · 阳光花园3号楼驿站","buttonText":"已取件","confidence":0.98}
+
+输入：「瑞幸咖啡(星耀广场店) 制作完成 取餐码 A0159 生椰拿铁 大杯 冰」
+输出：{"category":"FOOD","iconType":"COFFEE","code":"A0159","merchant":"瑞幸咖啡","shortTitle":"A0159","detailInfo":"生椰拿铁 大杯 冰","buttonText":"已取餐","confidence":0.97}
+
+输入：「G102次 北京南-上海虹桥 检票口 14A 08车05F」
+输出：{"category":"TICKET","iconType":"RECEIPT","code":"14A","merchant":"铁路检票","shortTitle":"14A","detailInfo":"G102次 08车05F 北京南-上海虹桥","buttonText":"已核销","confidence":0.95}
         """.trimIndent()
     }
 }

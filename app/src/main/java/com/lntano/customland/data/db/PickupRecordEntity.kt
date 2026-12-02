@@ -19,6 +19,7 @@ data class PickupRecordEntity(
     val shortTitle: String,
     val detailInfo: String,
     val buttonText: String = "已取件",
+    val iconType: String = IconType.RECEIPT.name,
     val status: String = RecordStatus.ACTIVE.name,
     val sourceType: String = SourceType.SCREENSHOT.name,
     val sourcePackage: String? = null,
@@ -30,6 +31,9 @@ data class PickupRecordEntity(
 ) {
     val categoryEnum: RecordCategory
         get() = runCatching { RecordCategory.valueOf(category) }.getOrDefault(RecordCategory.OTHER)
+
+    val iconTypeEnum: IconType
+        get() = IconType.fromName(iconType, categoryEnum)
 
     val statusEnum: RecordStatus
         get() = runCatching { RecordStatus.valueOf(status) }.getOrDefault(RecordStatus.ACTIVE)

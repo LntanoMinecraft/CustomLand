@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
  * Handles interactive notification buttons:
  * - Copy pickup code without dismissing the ongoing notification.
  * - Mark record PICKED_UP in Room and cancel the notification.
- * - Launch the original source package when available.
  */
 class NotificationActionReceiver : BroadcastReceiver() {
 
@@ -67,24 +66,6 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     }
                 }
             }
-
-            ACTION_OPEN_SOURCE_APP -> {
-                val sourcePackage = intent.getStringExtra(EXTRA_SOURCE_PACKAGE).orEmpty()
-                if (sourcePackage.isNotBlank()) {
-                    val launchIntent = context.packageManager.getLaunchIntentForPackage(sourcePackage)
-                    if (launchIntent != null) {
-                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        AppLogger.runtime(
-                            tag = "LiveUpdate",
-                            title = "通知按钮：打开原应用",
-                            summary = sourcePackage
-                        )
-                        runCatching { context.startActivity(launchIntent) }
-                    } else {
-                        showToast(context, context.getString(R.string.notif_open_app_failed))
-                    }
-                }
-            }
         }
     }
 
@@ -97,11 +78,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_COPY_CODE = "com.lntano.customland.action.COPY_CODE"
         const val ACTION_MARK_PICKED_UP = "com.lntano.customland.action.MARK_PICKED_UP"
-        const val ACTION_OPEN_SOURCE_APP = "com.lntano.customland.action.OPEN_SOURCE_APP"
 
         const val EXTRA_CODE = "extra_code"
         const val EXTRA_RECORD_ID = "extra_record_id"
         const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
-        const val EXTRA_SOURCE_PACKAGE = "extra_source_package"
     }
 }

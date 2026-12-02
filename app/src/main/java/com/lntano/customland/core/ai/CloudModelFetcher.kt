@@ -44,8 +44,10 @@ data class ModelFetchOutcome(
 class CloudModelFetcher(baseClient: OkHttpClient) {
 
     private val client: OkHttpClient = baseClient.newBuilder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .callTimeout(25, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .build()
 
     private val cache = ConcurrentHashMap<String, List<String>>()

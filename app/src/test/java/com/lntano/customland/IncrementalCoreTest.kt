@@ -146,4 +146,32 @@ class IncrementalCoreTest {
             )
         )
     }
+
+    @Test
+    fun capsuleCriticalTextUsesPureCodeAndCompressesOverlongCodes() {
+        assertEquals("A032", com.lntano.customland.core.notification.LiveUpdateBuilder.formatCapsuleCriticalText(" A032 "))
+        assertEquals("3-2-4018", com.lntano.customland.core.notification.LiveUpdateBuilder.formatCapsuleCriticalText("3-2-4018"))
+        assertEquals("123456789", com.lntano.customland.core.notification.LiveUpdateBuilder.formatCapsuleCriticalText("12-345-6789"))
+        assertEquals("56789012", com.lntano.customland.core.notification.LiveUpdateBuilder.formatCapsuleCriticalText("SF-1234-5678-9012"))
+    }
+
+    @Test
+    fun iconTypeFromNameMapsAllEnumsAndFallbacks() {
+        assertEquals(
+            com.lntano.customland.data.db.IconType.MILK_TEA,
+            com.lntano.customland.data.db.IconType.fromName("milk_tea")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.PACKAGE,
+            com.lntano.customland.data.db.IconType.fromName("UNKNOWN", com.lntano.customland.data.db.RecordCategory.EXPRESS)
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.TAKEOUT_BAG,
+            com.lntano.customland.data.db.IconType.fromName(null, com.lntano.customland.data.db.RecordCategory.FOOD)
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.RECEIPT,
+            com.lntano.customland.data.db.IconType.fromName(null, com.lntano.customland.data.db.RecordCategory.TICKET)
+        )
+    }
 }

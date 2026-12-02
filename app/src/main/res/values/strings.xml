@@ -23,10 +23,8 @@
     <string name="notif_recognizing_detail">正在提取屏幕凭证</string>
     <string name="notif_action_copy">复制</string>
     <string name="notif_action_picked_up">已取件</string>
-    <string name="notif_action_open_app">打开原应用</string>
     <string name="notif_copied_toast">已复制：%1$s</string>
     <string name="notif_marked_picked_toast">已标记取件</string>
-    <string name="notif_open_app_failed">未找到对应应用</string>
 
     <!-- Categories -->
     <string name="category_express">快递</string>

@@ -2,6 +2,7 @@ package com.lntano.customland.core.ocr
 
 import android.graphics.Rect
 import com.lntano.customland.data.db.EngineType
+import com.lntano.customland.data.db.IconType
 import com.lntano.customland.data.db.RecordCategory
 import kotlinx.serialization.Serializable
 
@@ -14,7 +15,8 @@ data class ExtractionResult(
     val detailInfo: String,
     val buttonText: String = "已取件",
     val confidence: Float,
-    val engineUsed: EngineType
+    val engineUsed: EngineType,
+    val iconType: String = IconType.RECEIPT.name
 )
 
 data class OcrTextBlock(

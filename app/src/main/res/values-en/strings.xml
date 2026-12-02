@@ -23,10 +23,8 @@
     <string name="notif_recognizing_detail">Extracting code from screen</string>
     <string name="notif_action_copy">Copy</string>
     <string name="notif_action_picked_up">Picked Up</string>
-    <string name="notif_action_open_app">Open App</string>
     <string name="notif_copied_toast">Copied: %1$s</string>
     <string name="notif_marked_picked_toast">Marked as picked up</string>
-    <string name="notif_open_app_failed">Source app not found</string>
 
     <!-- Categories -->
     <string name="category_express">Parcel</string>

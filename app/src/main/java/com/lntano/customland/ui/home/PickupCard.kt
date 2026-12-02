@@ -1,5 +1,6 @@
 package com.lntano.customland.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -17,12 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
-import com.lntano.customland.ui.common.ConfirmationNumber
 import com.lntano.customland.ui.common.ContentCopy
-import com.lntano.customland.ui.common.Fastfood
-import com.lntano.customland.ui.common.LocalShipping
 import com.lntano.customland.ui.common.NotificationsActive
-import com.lntano.customland.ui.common.QrCode2
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,15 +30,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lntano.customland.R
 import com.lntano.customland.data.db.EngineType
 import com.lntano.customland.data.db.PickupRecordEntity
-import com.lntano.customland.data.db.RecordCategory
 import com.lntano.customland.data.db.RecordStatus
 import com.lntano.customland.data.db.SourceType
 import com.lntano.customland.ui.common.formatTimestamp
@@ -82,26 +80,24 @@ fun PickupCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(
                             if (isActive) {
-                                MaterialTheme.colorScheme.primaryContainer
+                                MaterialTheme.colorScheme.surfaceContainerHigh
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
+                                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
                             }
-                        ),
+                        )
+                        .padding(4.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = categoryIcon(record.categoryEnum),
-                        contentDescription = null,
-                        tint = if (isActive) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(20.dp)
+                    Image(
+                        painter = painterResource(id = record.iconTypeEnum.drawableRes),
+                        contentDescription = record.merchant,
+                        contentScale = ContentScale.Fit,
+                        alpha = if (isActive) 1f else 0.6f,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
 
@@ -248,13 +244,6 @@ fun PickupCard(
             }
         }
     }
-}
-
-private fun categoryIcon(category: RecordCategory): ImageVector = when (category) {
-    RecordCategory.EXPRESS -> Icons.Outlined.LocalShipping
-    RecordCategory.FOOD -> Icons.Outlined.Fastfood
-    RecordCategory.QUEUE, RecordCategory.TICKET -> Icons.Outlined.ConfirmationNumber
-    RecordCategory.OTHER -> Icons.Outlined.QrCode2
 }
 
 @Composable

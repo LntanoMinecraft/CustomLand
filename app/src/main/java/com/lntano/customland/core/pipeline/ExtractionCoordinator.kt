@@ -462,6 +462,7 @@ class ExtractionCoordinator(
             shortTitle = extraction.shortTitle,
             detailInfo = extraction.detailInfo,
             buttonText = extraction.buttonText,
+            iconType = extraction.iconType,
             status = RecordStatus.ACTIVE.name,
             sourceType = sourceType.name,
             sourcePackage = sourcePackage,
