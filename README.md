@@ -1,237 +1,77 @@
 # CustomLand
 
-> [!CAUTION]
-> 当前项目不再维护更新
+> [!NOTE]
+> 本仓库基于已停止维护的 [MUKAPP/CustomLand](https://github.com/MUKAPP/CustomLand) 进行二次维护与 v2.0 架构全面重构（包名已独立迁移至 `com.lntano.customland`，保留 BSD 3-Clause 开源协议与原作者致谢）。
 
-CustomLand 是一款基于 Android 的截图识别工具，面向“灵动岛”类信息展示场景，能够从外卖、快递、票务、排队、通知等截图中提取核心信息，并生成结构化结果用于通知展示与历史查看。
+CustomLand 是一款面向 Android 的快递取件码、外卖取餐码、排队叫号与票务凭证极速提取工具，支持将提取结果以 **Android 16+ 原生 Live Updates（实时更新胶囊）** 或 **小米 HyperOS 焦点通知** 形态常驻展示，并支持一键复制、标记已取与跳回原应用。
 
-项目当前提供两种识别路径：
+v2.0 采用**本地离线优先 + 云端多模型兜底 + 通知直通提取**的混合架构：
 
-- 视觉模型直识别：直接将截图发送给支持图像输入的模型，输出结构化 JSON。
-- OCR + 文本模型两阶段识别：先识别图片文字，再由文本模型提取关键信息，适合主模型不支持视觉输入的场景。
+- **本地离线快路径**：内置 Google ML Kit 中文离线 OCR 与本地正则规则引擎，常见菜鸟、丰巢、外卖页面毫秒级离线出结果，零流量且保护隐私。
+- **云端多模态 / 文本精炼兜底**：本地未命中或复杂排版时自动回退至 OpenAI 兼容接口（支持视觉直识与“本地 OCR + 云端文本精炼”两种调用方式），支持思考强度（Thinking Effort）调节与自动拉取 `/models` 模型列表。
+- **通知直通自动上岛**：可选开启通知监听服务，收到快递或外卖推送/短信时纯本地解析取件码，免截屏自动上岛。
 
 ## 功能特性
 
-- 支持通过无障碍服务截取当前屏幕。
-- 支持通过快捷设置磁贴一键触发截图识别。
-- 支持通过导出的 `TriggerActivity` 供外部应用或自动化工具触发识别。
-- 支持视觉模型与 OCR 双路线配置。
-- 支持自定义 API 地址、API Key、模型名称与提示词。
-- 支持识别结果通知展示，并保留历史记录。
-- 支持查看单条识别详情与调试信息。
-- 支持可选 Root 辅助恢复无障碍服务。
-- 截图仅保存到应用内部存储，不写入系统相册。
+- **双模截屏引擎**：
+  - **Root 极速模式**：基于 `libsu` 常驻会话通过内存管道直接调用 `screencap`（零磁盘写入、可绕过 `FLAG_SECURE`、无需常驻无障碍服务），支持自动静默补齐所需权限与栈顶来源应用感知。
+  - **标准无障碍模式**：免 Root 使用 Android 11+ 无障碍原生 `takeScreenshot` 截屏。
+- **多入口触发**：支持快捷设置磁贴、外部 Intent（`com.lntano.customland.TRIGGER_SCREENSHOT`）、系统分享菜单识图、应用内 Photo Picker 选图以及通知直通自动提取。
+- **本地离线 OCR + 云端混合引擎**：支持「本地优先 / 仅本地 / 仅云端」三档策略，内置阿里云百炼（Qwen）、DeepSeek、智谱 AI、Google Gemini、硅基流动及自定义 OpenAI 兼容端点预设。
+- **思考强度控制与模型自动拉取**：支持按服务商动态注入思考强度参数（默认 / 关闭 / 低 / 中 / 高），遇 HTTP 400 自动降级重试；支持一键 `GET /models` 拉取远端可用模型列表。
+- **原生 Live Updates 与 HyperOS 焦点通知**：优先适配 Android 16/17 `POST_PROMOTED_NOTIFICATIONS` 实时更新胶囊，独立隔离 HyperOS 焦点通知兼容层；通知支持「复制」「已取件」「打开原应用」快捷操作。
+- **全局运行日志中心**：内置独立日志页面，分类记录软件运行、权限/Root 设置与脱敏后的云端 API 调用详情（含思考过程），支持搜索筛选、一键复制与 SAF 导出。
+- **Material Design 3 Expressive 界面**：全面采用 Jetpack Compose 重构，支持动态取色、7 色自定义色盘、深浅色切换、无边框色阶卡片与列表选择弹窗交互。
 
 ## 适用场景
 
-- 外卖取餐码
-- 快递取件码
-- 登机口、检票口、座位号
-- 排队叫号
-- 各类需要从截图中提取核心凭证并快速展示的通知信息
+- 快递取件码（菜鸟驿站、丰巢、兔喜、京东、顺丰等）
+- 外卖与饮品取餐码（美团、淘宝、瑞幸、霸王茶姬等）
+- 登机口、检票口、座位号与排队叫号
+- 各类需要从屏幕或通知中提取核心凭证并常驻展示的场景
 
 ## 运行要求
 
-- Android 11 及以上
+- Android 11 及以上（推荐 Android 16 / 17 以获得完整原生 Live Updates 体验）
 - 最低 SDK：30
 - 编译 SDK：36
 - Target SDK：36
-- Java 11
-- Android Studio（建议使用较新稳定版本）
+- JDK 17
 
 ## 技术栈
 
-- Kotlin
-- Android View Binding
-- Material Design
-- Kotlin Coroutines
-- Kotlinx Serialization
-- MMKV
-- Longan
-- BlurView
-- Gradle Kotlin DSL
+- Kotlin + Jetpack Compose + Material Design 3 Expressive
+- Kotlin Coroutines & Flow
+- Room（取件记录、提取详情与全局日志持久化）
+- DataStore Preferences + Android Keystore（加密存储 API Key）
+- Google ML Kit Text Recognition（Chinese，Unbundled）
+- OkHttp + Kotlinx Serialization
+- libsu（单例常驻 Root Shell）
+- Coil（Compose 图像加载）
+- Gradle Kotlin DSL + R8 代码混淆与资源压缩
 
 ## 工作流程
 
-1. 用户通过快捷磁贴或外部 Intent 触发截图。
-2. `ScreenshotAccessibilityService` 使用 Android 无障碍截图能力获取当前屏幕。
-3. 截图保存到应用内部目录 `files/screenshots/`。
-4. `AiRecognizer` 按照当前配置执行识别：
-   - 若主模型支持视觉输入，直接发送图片给视觉模型。
-   - 若主模型不支持视觉输入，先调用 OCR，再将 OCR 文本交给主模型提取结构化信息。
-5. 结果以通知形式展示，并写入历史记录。
-6. 用户可以在应用内查看历史结果、详情页和调试信息。
+1. 用户通过快捷磁贴、外部 Intent、系统分享/选图，或收到已监听应用的快递/外卖通知触发提取。
+2. 截屏链路根据运行模式选择 **Root 内存管道 `screencap`** 或 **无障碍 `takeScreenshot`**，并对图像自动裁边（剔除状态栏/导航条）与缩放。
+3. `ExtractionCoordinator` 按当前策略执行提取：
+   - **本地优先 / 仅本地**：先由 ML Kit 本地离线 OCR 与 `PickupRuleParser` 提取结构化凭证；高置信度直接命中。
+   - **云端兜底 / 仅云端**：通过 `CloudAiRecognizer` 调用配置的视觉模型或“本地 OCR + 云端文本精炼”接口（按需附带思考强度参数）输出标准 JSON。
+4. 结果写入 Room 数据库，并由 `IslandNotificationManager` 渲染为 Android 16+ Live Updates、HyperOS 焦点通知或标准常驻通知。
+5. 用户可在通知栏直接复制取件码、跳回原应用或标记已取，也可在应用内查看历史、提取详情与全局脱敏运行日志。
 
 ## 快速开始
 
-### 1. 克隆项目
+### 1. 下载安装
+
+前往本仓库的 [Releases](https://www.google.com/search?q=https://github.com/LntanoMinecraft/CustomLand/releases) 页面下载最新正式签名的 `*-release.apk` 安装。
+
+### 2. 从源码构建
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/LntanoMinecraft/CustomLand.git
 cd CustomLand
 ```
-
-### 2. 构建调试包
-
-Windows:
-
-```powershell
-.\gradlew.bat assembleDebug
-```
-
-macOS / Linux:
-
-```bash
-./gradlew assembleDebug
-```
-
-生成的调试包通常位于：
-
-`app/build/outputs/apk/debug/`
-
-### 3. 安装并运行
-
-将 APK 安装到 Android 11 及以上设备后，打开应用完成以下配置：
-
-1. 开启无障碍服务。
-2. 授予通知权限。
-3. 填写 AI 接口地址、API Key、模型名称。
-4. 根据模型能力，决定是否启用“主模型支持图像输入”。
-5. 如有需要，补充 OCR 接口配置与提示词配置。
-
-## 使用说明
-
-### 方式一：快捷设置磁贴
-
-将应用磁贴添加到系统快捷设置面板，点击后即可触发截图识别。
-
-### 方式二：外部 Intent 调起
-
-应用导出了 `TriggerActivity`，支持其他应用、自动化工具或 `adb` 触发截图识别。
-
-Action：`com.mukapp.customland.TRIGGER_SCREENSHOT`
-
-示例：
-
-```bash
-adb shell am start -n com.mukapp.customland/.TriggerActivity -a com.mukapp.customland.TRIGGER_SCREENSHOT
-```
-
-说明：
-
-- 如果无障碍服务已经启用，会直接发送截图广播。
-- 如果无障碍服务未启用且用户已经开启 Root 辅助，会尝试自动恢复服务。
-- 如果服务不可用，会跳转到应用设置页。
-
-### 方式三：应用内查看与管理
-
-- 首页查看识别历史。
-- 点击历史项进入详情页。
-- 可查看请求体、响应体、耗时等调试信息。
-
-## 配置说明
-
-应用主要通过 MMKV 保存配置，首次启动会自动从旧 `SharedPreferences` 迁移数据。
-
-### 主模型配置
-
-- API 地址
-- API Key
-- 模型名称
-- 是否支持图像输入
-
-默认示例：
-
-- 主模型 API：`https://open.bigmodel.cn/api/paas/v4/chat/completions`
-- 主模型 Model：`glm-4v-flash`
-
-### OCR 配置
-
-当“主模型支持图像输入”关闭时，应用会启用 OCR 流程。
-
-- OCR API 地址
-- OCR API Key
-- OCR 模型名称
-
-默认示例：
-
-- OCR API：`https://api.siliconflow.cn/v1/chat/completions`
-- OCR Model：`THUDM/GLM-4.1V-9B-Thinking`
-
-### 提示词配置
-
-支持分别配置以下提示词：
-
-- 图像识别提示词
-- OCR 提示词
-- OCR 文本提取提示词
-
-默认提示词已经针对灵动岛信息展示场景进行了约束，要求模型输出纯 JSON，并限制字段格式、长度与候选图标类型。
-
-## 权限说明
-
-项目中实际使用到的关键权限如下：
-
-- `android.permission.INTERNET`
-- `android.permission.POST_NOTIFICATIONS`
-- `android.permission.FOREGROUND_SERVICE`
-- `android.permission.BIND_ACCESSIBILITY_SERVICE`
-
-说明：
-
-- `BIND_ACCESSIBILITY_SERVICE` 需要用户在系统设置中手动启用对应服务。
-- 通知权限用于展示识别结果与错误信息。
-- 网络权限用于调用 AI / OCR 接口。
-
-## Root 辅助说明
-
-项目支持可选 Root 辅助能力，用于在无障碍服务失效时尝试自动恢复服务状态。
-
-适用场景：
-
-- 设备已经获取 Root 权限。
-- 用户明确开启了应用内 Root 开关。
-- 无障碍服务因系统原因被关闭，希望自动恢复。
-
-说明：
-
-- Root 不是必需项。
-- 未开启 Root 时，应用仍可通过正常无障碍授权完成截图识别。
-
-## 数据存储
-
-- 配置数据：MMKV
-- 历史记录：MMKV 独立实例
-- 截图文件：应用内部存储 `files/screenshots/`
-
-项目默认会将历史记录数量限制为 50 条。
-
-## 项目结构
-
-```text
-app/src/main/java/com/mukapp/customland/
-├── BaseApplication.kt                # 应用入口，初始化 MMKV、日志等基础能力
-├── TriggerActivity.kt                # 外部触发截图识别的透明 Activity
-├── common/
-│   ├── Constants.kt                  # 常量定义
-│   └── MMKVHelper.kt                 # 配置与历史记录存储
-├── logic/
-│   ├── AiRecognizer.kt               # AI 识别核心逻辑
-│   └── NotificationHandler.kt        # 通知发送与历史管理
-├── service/
-│   ├── ScreenshotAccessibilityService.kt # 无障碍截图服务
-│   └── ScreenshotTileService.kt      # 快捷设置磁贴服务
-├── ui/
-│   ├── MainActivity.kt               # 主界面与设置页
-│   ├── DetailActivity.kt             # 识别结果详情页
-│   ├── ScreenshotFragment.kt         # 截图相关页面
-│   ├── DebugInfoFragment.kt          # 调试信息页面
-│   └── adapter/
-│       └── NotificationAdapter.kt    # 历史记录列表适配器
-└── utils/                            # 扩展函数、Root 工具、时间工具等
-```
-
-## 常用命令
 
 构建调试包：
 
@@ -239,44 +79,111 @@ app/src/main/java/com/mukapp/customland/
 ./gradlew assembleDebug
 ```
 
-构建正式包：
+构建正式包（开启 R8 混淆与资源压缩）：
 
 ```bash
 ./gradlew assembleRelease
 ```
 
-运行单元测试：
+### 3. 首次配置
+
+1. **Root 设备**：在「设置」中切换至「Root 极速模式」并授予 Root 权限，应用将自动静默补齐通知、推广通知、通知监听与电池白名单权限，无需开启无障碍服务。
+2. **非 Root 设备**：保持「标准无障碍模式」，按首页提示授予通知权限、无障碍服务权限（及可选的通知使用权）。
+3. **可选云端配置**：本地离线 OCR 开箱即用；如需云端兜底，在「引擎 → 云端模型」中选择服务商预设、填入 API Key，可点击「模型名称 → 获取列表」自动拉取可用模型并测试连通性。
+
+## 使用说明
+
+### 方式一：快捷设置磁贴
+
+将 CustomLand 磁贴添加到系统快捷设置面板，在取件码/取餐码页面下拉点击即可触发识别并上岛。
+
+### 方式二：外部 Intent 调起
+
+应用导出了透明跳板 `TriggerActivity`，供背面敲击、手势软件、Tasker 或 `adb` 触发。
+
+- **包名**：`com.lntano.customland`
+- **Action**：`com.lntano.customland.TRIGGER_SCREENSHOT`
+
+示例：
 
 ```bash
-./gradlew test
+adb shell am start -n com.lntano.customland/.TriggerActivity -a com.lntano.customland.TRIGGER_SCREENSHOT
 ```
 
-运行设备测试：
+### 方式三：通知直通与图片分享
 
-```bash
-./gradlew connectedAndroidTest
+- 在「引擎」页开启「自动提取通知凭证」并通过「监听应用」列表勾选快递、外卖或短信应用后，收到取件推送时纯本地自动解析上岛。
+- 也可在相册或微信中直接将截图通过系统「分享」发送给 CustomLand，或在首页点击「选图识别」。
+
+## 配置说明
+
+- **识别策略**：支持 `本地优先`（默认）、`仅本地离线`、`仅云端` 三档切换。
+- **云端服务商预设**：内置阿里云百炼（Qwen）、DeepSeek、智谱 AI、Google Gemini、硅基流动及自定义 OpenAI 兼容端点；支持**视觉直识**与**本地 OCR + 文本精炼**双模式。
+- **思考强度（Thinking Effort）**：支持 `默认 / 关闭 / 低 / 中 / 高`（默认关闭以追求低延迟），自动适配阿里云百炼 `enable_thinking` + `thinking_budget`、智谱 `thinking` 及通用 `reasoning_effort`，遇到不兼容的 400 响应自动降级重试。
+- **模型自动拉取**：在模型列表弹窗中支持通过推导 `/models` 端点一键抓取当前服务商的可用模型。
+
+## 权限说明
+
+- `android.permission.POST_NOTIFICATIONS`：展示取件码通知与状态提示。
+- `android.permission.POST_PROMOTED_NOTIFICATIONS`：适配 Android 16+ 原生 Live Updates 实时更新胶囊。
+- `android.permission.INTERNET`：仅在使用云端模型兜底、连通性测试或拉取模型列表时使用（纯本地模式零联网）。
+- `android.permission.FOREGROUND_SERVICE`：保障截屏与提取流程稳定执行。
+- **无障碍服务（可选）**：仅非 Root 标准模式截屏需要。
+- **通知使用权（可选）**：仅开启「通知直通自动提取」时需要，解析全程在本地完成。
+
+## Root 模式说明
+
+Root 权限为完全可选项，开启后可解锁以下体验：
+
+- **去无障碍化截屏**：直接走常驻 `libsu` + `screencap` 内存管道截屏，免开无障碍服务，可截取 `FLAG_SECURE` 受保护页面。
+- **默认自动静默授权**：开启或启动检测到权限缺失时自动补齐通知、推广通知、通知监听（安全追加不覆盖其他应用）与电池白名单，所有命令与退出码均记入日志中心。
+- **前台应用感知**：截屏时同步记录栈顶应用包名，支持在通知栏点击「打开原应用」一键返回。
+
+## 数据存储与隐私
+
+- **取件记录与运行日志**：本地 Room 数据库（`pickup_records`、`extraction_logs`、`app_logs`，全局日志自动滚动保留最近 500 条）。
+- **配置与密钥**：常规配置存储于 DataStore Preferences；云端 API Key 经 Android Keystore 加密存储。
+- **截图留存**：默认仅在内存中处理，**不落盘、不写入系统相册**；仅在用户主动开启「保存调试截图」时以 WebP 格式暂存至应用私有目录并自动过期清理。
+- **日志脱敏**：所有落库、展示、复制及 SAF 导出的日志均经 `LogSanitizer` 自动抹除鉴权 Token、API Key 与超长 Base64 图像流。
+
+## 项目结构
+
+```text
+app/src/main/java/com/lntano/customland/
+├── CustomLandApp.kt                 # Application 入口，初始化 libsu、通知通道与日志底座
+├── TriggerActivity.kt               # 外部 Intent 与系统图片分享透明跳板
+├── data/
+│   ├── db/                          # Room 数据库、实体（取件记录/识别日志/全局日志）与 DAO
+│   ├── prefs/                       # DataStore 配置与加密 Key 存储
+│   └── repository/                  # 数据仓库层
+├── core/
+│   ├── log/                         # AppLogger、LogSanitizer 与 SAF 日志导出
+│   ├── root/                        # Root 会话管理、自动静默授权与栈顶应用解析
+│   ├── capture/                     # Root 内存截屏、无障碍截屏与图像裁边预处理
+│   ├── ocr/                         # ML Kit 中文离线 OCR 与本地规则打分引擎
+│   ├── ai/                          # OkHttp 多服务商客户端、思考强度适配与 /models 拉取
+│   ├── pipeline/                    # 统一混合识别编排器
+│   └── notification/                # Android 16+ Live Updates 与 HyperOS 焦点通知适配
+├── service/
+│   ├── ScreenshotAccessibilityService.kt    # 标准模式无障碍截屏服务
+│   ├── ScreenshotTileService.kt             # 快捷设置磁贴服务
+│   └── PickupNotificationListenerService.kt # 通知直通提取服务
+└── ui/
+    ├── theme/                       # Material 3 Expressive 主题、字体与 7 色盘
+    ├── components/                  # 无边框填充输入框、列表选择弹窗、悬浮胶囊导航栏
+    ├── home/                        # 取件主页
+    ├── engine/                      # 识别引擎与云端模型配置页
+    ├── settings/                    # 设置与权限管理页
+    ├── logs/                        # 全局运行日志中心
+    ├── detail/                      # 记录详情与调试页
+    └── about/                       # 独立关于页
 ```
 
-清理构建产物：
+## 致谢
 
-```bash
-./gradlew clean
-```
-
-## 开发说明
-
-- 项目使用 View Binding，不使用 `findViewById`。
-- 异步任务主要通过协程处理。
-- 日志输出使用 Longan 的 `logDebug` / `logError` / `logInfo`。
-- 依赖仓库使用 `google()`、`mavenCentral()` 与 `jitpack.io`。
-
-## 注意事项
-
-- 无障碍截图能力依赖系统服务，必须先完成授权。
-- AI 接口返回内容需要符合约定 JSON 结构，否则会进入错误通知流程。
-- 截图和识别结果仅保存在应用内部，不会自动同步到外部存储。
-- 如果接入第三方模型服务，请自行确认接口协议与返回格式兼容当前实现。
+- 原项目：**[MUKAPP/CustomLand](https://github.com/MUKAPP/CustomLand)**（原作者酷安：[@MUKAPP](https://www.coolapk.com/u/1105973)）
+- 当前分支维护：**[LntanoMinecraft/CustomLand](https://github.com/LntanoMinecraft/CustomLand)**（维护者酷安：[@Lntano](https://www.google.com/search?q=https://www.coolapk.com/u/34054336)）
 
 ## License
 
-本项目仓库包含 `LICENSE` 文件，具体授权方式请以仓库中的 `LICENSE` 内容为准。
+本项目继续遵循原仓库的 **BSD 3-Clause License**，详见仓库根目录 `LICENSE` 文件。
