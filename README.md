@@ -64,7 +64,7 @@ v2.0 采用**本地离线优先 + 云端多模型兜底 + 通知直通提取**�
 
 ### 1. 下载安装
 
-前往本仓库的 [Releases](https://www.google.com/search?q=https://github.com/LntanoMinecraft/CustomLand/releases) 页面下载最新正式签名的 `*-release.apk` 安装。
+前往本仓库的 [Releases](https://github.com/LntanoMinecraft/CustomLand/releases) 页面下载最新正式签名的 `*-release.apk` 安装。
 
 ### 2. 从源码构建
 
