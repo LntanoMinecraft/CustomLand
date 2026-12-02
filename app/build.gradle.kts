@@ -53,12 +53,21 @@ android {
         ).firstOrNull { it.isFile }?.inputStream()?.use { load(it) }
     }
 
+    fun isUsableSecret(value: String?): Boolean {
+        val trimmed = value?.trim() ?: return false
+        if (trimmed.isEmpty()) return false
+        val upper = trimmed.uppercase()
+        if (upper.startsWith("YOUR_") && upper.endsWith("_HERE")) return false
+        if (upper.endsWith("_DEFAULT_VALUE")) return false
+        return true
+    }
+
     fun resolveSigningValue(vararg keys: String): String? {
         for (key in keys) {
-            System.getenv(key)?.takeIf { it.isNotBlank() }?.let { return it }
-            (project.findProperty(key) as? String)?.takeIf { it.isNotBlank() }?.let { return it }
-            dotEnvValues[key]?.takeIf { it.isNotBlank() }?.let { return it }
-            keystoreProps.getProperty(key)?.takeIf { it.isNotBlank() }?.let { return it }
+            System.getenv(key)?.takeIf(::isUsableSecret)?.let { return it.trim() }
+            (project.findProperty(key) as? String)?.takeIf(::isUsableSecret)?.let { return it.trim() }
+            dotEnvValues[key]?.takeIf(::isUsableSecret)?.let { return it.trim() }
+            keystoreProps.getProperty(key)?.takeIf(::isUsableSecret)?.let { return it.trim() }
         }
         return null
     }
@@ -75,11 +84,11 @@ android {
     }
 
     fun decodeBase64Keystore(base64Content: String?): File? {
-        val raw = base64Content?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val raw = base64Content?.trim()?.takeIf(::isUsableSecret) ?: return null
         return try {
             val normalized = raw.replace("\\n", "\n").replace("\\r", "")
             val decodedBytes = Base64.getMimeDecoder().decode(normalized)
-            if (decodedBytes.isEmpty()) return null
+            if (decodedBytes.size < 128) return null
             val outFile = layout.buildDirectory.file("tmp/signing/release.keystore").get().asFile
             outFile.parentFile?.mkdirs()
             if (!outFile.isFile || !outFile.readBytes().contentEquals(decodedBytes)) {
