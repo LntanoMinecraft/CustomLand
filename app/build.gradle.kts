@@ -41,8 +41,13 @@ android {
 
     fun resolveExistingFile(path: String?): File? {
         val clean = path?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return listOf(File(clean), project.file(clean), rootProject.file(clean))
-            .firstOrNull { it.isFile }
+        val direct = File(clean)
+        val candidates = if (direct.isAbsolute) {
+            listOf(direct)
+        } else {
+            listOf(rootProject.file(clean), project.file(clean), direct.absoluteFile)
+        }
+        return candidates.firstOrNull { it.isFile }?.canonicalFile
     }
 
     val releaseKeystoreFile: File? = listOfNotNull(
@@ -62,12 +67,12 @@ android {
                 "storeFile"
             )
         ),
-        rootProject.file("release.jks"),
         rootProject.file("release.keystore"),
-        project.file("release.jks"),
+        rootProject.file("release.jks"),
         project.file("release.keystore"),
+        project.file("release.jks"),
         rootProject.file("upload-keystore.jks")
-    ).firstOrNull { it.isFile }
+    ).firstOrNull { it.isFile && !it.name.equals("debug.keystore", ignoreCase = true) }
 
     val releaseStorePassword = resolveSigningValue(
         "SIGNING_STORE_PASSWORD",
@@ -104,6 +109,7 @@ android {
     val hasReleaseSigning = releaseKeystoreFile != null &&
         !releaseStorePassword.isNullOrBlank() &&
         !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyAlias.equals("androiddebugkey", ignoreCase = true) &&
         !releaseKeyPassword.isNullOrBlank()
 
     signingConfigs {
@@ -125,12 +131,13 @@ android {
             }
         }
         release {
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = when {
-                hasReleaseSigning -> signingConfigs.getByName("release")
-                System.getenv("GITHUB_ACTIONS") != "true" -> signingConfigs.getByName("debug")
-                else -> null
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                null
             }
             ndk {
                 abiFilters += listOf("arm64-v8a")
