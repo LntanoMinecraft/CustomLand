@@ -131,9 +131,11 @@ android {
             }
         }
         release {
+            val enableMinification = System.getenv("GITHUB_ACTIONS") == "true" ||
+                (project.findProperty("enableReleaseMinify") as? String)?.toBoolean() == true
             isDebuggable = false
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = enableMinification
+            isShrinkResources = enableMinification
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
