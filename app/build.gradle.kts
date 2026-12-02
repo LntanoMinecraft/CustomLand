@@ -1,4 +1,6 @@
 import java.io.File
+import java.security.KeyStore
+import java.security.cert.X509Certificate
 import java.util.Base64
 import java.util.Properties
 
@@ -100,87 +102,149 @@ android {
         }
     }
 
-    val explicitKeystoreFile: File? = listOfNotNull(
-        resolveExistingFile(
-            resolveSigningValue(
-                "SIGNING_STORE_FILE",
-                "KEYSTORE_FILE",
-                "KEYSTORE_PATH",
-                "RELEASE_STORE_FILE",
-                "RELEASE_KEYSTORE_FILE",
-                "RELEASE_KEYSTORE_PATH",
-                "ANDROID_KEYSTORE_FILE",
-                "ANDROID_KEYSTORE_PATH",
-                "UPLOAD_STORE_FILE",
-                "MYAPP_UPLOAD_STORE_FILE",
-                "android.injected.signing.store.file",
-                "storeFile"
+    fun verifySigningProfile(
+        storeFile: File?,
+        storePassword: String?,
+        preferredAlias: String?,
+        preferredKeyPassword: String?
+    ): Map<String, Any>? {
+        if (storeFile == null || !storeFile.isFile) return null
+        if (storeFile.name.equals("debug.keystore", ignoreCase = true)) return null
+        if (storePassword.isNullOrBlank()) return null
+
+        return try {
+            val ks = KeyStore.getInstance(storeFile, storePassword.toCharArray())
+            val availableAliases = ks.aliases().toList().filter {
+                ks.isKeyEntry(it) && !it.equals("androiddebugkey", ignoreCase = true)
+            }
+            val alias = preferredAlias?.takeIf {
+                !it.equals("androiddebugkey", ignoreCase = true) && ks.isKeyEntry(it)
+            } ?: availableAliases.firstOrNull() ?: return null
+
+            val cert = ks.getCertificate(alias) as? X509Certificate
+            if (cert?.subjectX500Principal?.name?.contains("CN=Android Debug", ignoreCase = true) == true) {
+                return null
+            }
+
+            val keyPassCandidates = listOfNotNull(preferredKeyPassword, storePassword).distinct()
+            val matchedKeyPass = keyPassCandidates.firstOrNull { candidate ->
+                try {
+                    ks.getKey(alias, candidate.toCharArray()) != null
+                } catch (_: Exception) {
+                    false
+                }
+            } ?: return null
+
+            mapOf(
+                "storeFile" to storeFile.canonicalFile,
+                "storePassword" to storePassword,
+                "keyAlias" to alias,
+                "keyPassword" to matchedKeyPass
             )
-        ),
-        rootProject.file("release.keystore"),
-        rootProject.file("release.jks"),
-        project.file("release.keystore"),
-        project.file("release.jks"),
-        rootProject.file("upload-keystore.jks")
-    ).firstOrNull { it.isFile && !it.name.equals("debug.keystore", ignoreCase = true) }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
-    val releaseKeystoreFile: File? = explicitKeystoreFile ?: decodeBase64Keystore(
-        resolveSigningValue(
-            "SIGNING_KEY_BASE64",
-            "SIGNING_STORE_BASE64",
-            "KEYSTORE_BASE64",
-            "RELEASE_KEYSTORE_BASE64",
-            "RELEASE_KEY_BASE64",
-            "ANDROID_KEYSTORE_BASE64",
-            "UPLOAD_KEYSTORE_BASE64"
+    // Resolve self-consistent signing profiles in strict priority order so keys/passwords never cross-pair:
+    // 1. User / GitHub Actions SIGNING_* profile (consistent across AI Studio Secrets & GitHub CI)
+    val signingProfile1 = run {
+        val file = resolveExistingFile(resolveSigningValue("SIGNING_STORE_FILE"))
+            ?: decodeBase64Keystore(resolveSigningValue("SIGNING_KEY_BASE64", "SIGNING_STORE_BASE64"))
+        verifySigningProfile(
+            storeFile = file,
+            storePassword = resolveSigningValue("SIGNING_STORE_PASSWORD"),
+            preferredAlias = resolveSigningValue("SIGNING_KEY_ALIAS"),
+            preferredKeyPassword = resolveSigningValue("SIGNING_KEY_PASSWORD")
         )
+    }
+
+    // 2. AI Studio Play Publisher injected upload keystore profile (KEYSTORE_PATH / STORE_PASSWORD / KEY_PASSWORD)
+    val signingProfile2 = signingProfile1 ?: run {
+        val file = resolveExistingFile(resolveSigningValue("KEYSTORE_PATH", "KEYSTORE_FILE"))
+            ?: decodeBase64Keystore(resolveSigningValue("KEYSTORE_BASE64"))
+        verifySigningProfile(
+            storeFile = file,
+            storePassword = resolveSigningValue("STORE_PASSWORD", "KEYSTORE_PASSWORD"),
+            preferredAlias = resolveSigningValue("KEY_ALIAS", "STORE_ALIAS"),
+            preferredKeyPassword = resolveSigningValue("KEY_PASSWORD", "STORE_PASSWORD")
+        )
+    }
+
+    // 3. Standard AGP android.injected.signing.* profile
+    val signingProfile3 = signingProfile2 ?: verifySigningProfile(
+        storeFile = resolveExistingFile(resolveSigningValue("android.injected.signing.store.file")),
+        storePassword = resolveSigningValue("android.injected.signing.store.password"),
+        preferredAlias = resolveSigningValue("android.injected.signing.key.alias"),
+        preferredKeyPassword = resolveSigningValue("android.injected.signing.key.password")
     )
 
-    val releaseStorePassword = resolveSigningValue(
-        "SIGNING_STORE_PASSWORD",
-        "KEYSTORE_PASSWORD",
-        "RELEASE_STORE_PASSWORD",
-        "RELEASE_KEYSTORE_PASSWORD",
-        "ANDROID_KEYSTORE_PASSWORD",
-        "UPLOAD_STORE_PASSWORD",
-        "MYAPP_UPLOAD_STORE_PASSWORD",
-        "android.injected.signing.store.password",
-        "storePassword"
-    )
-    val releaseKeyAlias = resolveSigningValue(
-        "SIGNING_KEY_ALIAS",
-        "KEY_ALIAS",
-        "RELEASE_KEY_ALIAS",
-        "ANDROID_KEY_ALIAS",
-        "UPLOAD_KEY_ALIAS",
-        "MYAPP_UPLOAD_KEY_ALIAS",
-        "android.injected.signing.key.alias",
-        "keyAlias"
-    )
-    val releaseKeyPassword = resolveSigningValue(
-        "SIGNING_KEY_PASSWORD",
-        "KEY_PASSWORD",
-        "RELEASE_KEY_PASSWORD",
-        "ANDROID_KEY_PASSWORD",
-        "UPLOAD_KEY_PASSWORD",
-        "MYAPP_UPLOAD_KEY_PASSWORD",
-        "android.injected.signing.key.password",
-        "keyPassword"
-    ) ?: releaseStorePassword
+    // 4. Generic RELEASE_* / UPLOAD_* / local keystore.properties fallback profile
+    val verifiedReleaseSigning = signingProfile3 ?: run {
+        val file = listOfNotNull(
+            resolveExistingFile(
+                resolveSigningValue(
+                    "RELEASE_STORE_FILE",
+                    "RELEASE_KEYSTORE_FILE",
+                    "RELEASE_KEYSTORE_PATH",
+                    "ANDROID_KEYSTORE_FILE",
+                    "ANDROID_KEYSTORE_PATH",
+                    "UPLOAD_STORE_FILE",
+                    "MYAPP_UPLOAD_STORE_FILE",
+                    "storeFile"
+                )
+            ),
+            decodeBase64Keystore(
+                resolveSigningValue(
+                    "RELEASE_KEYSTORE_BASE64",
+                    "RELEASE_KEY_BASE64",
+                    "ANDROID_KEYSTORE_BASE64",
+                    "UPLOAD_KEYSTORE_BASE64"
+                )
+            ),
+            rootProject.file("release.keystore"),
+            rootProject.file("release.jks"),
+            project.file("release.keystore"),
+            project.file("release.jks"),
+            rootProject.file("upload-keystore.jks")
+        ).firstOrNull { it.isFile && !it.name.equals("debug.keystore", ignoreCase = true) }
 
-    val hasReleaseSigning = releaseKeystoreFile != null &&
-        !releaseStorePassword.isNullOrBlank() &&
-        !releaseKeyAlias.isNullOrBlank() &&
-        !releaseKeyAlias.equals("androiddebugkey", ignoreCase = true) &&
-        !releaseKeyPassword.isNullOrBlank()
+        verifySigningProfile(
+            storeFile = file,
+            storePassword = resolveSigningValue(
+                "RELEASE_STORE_PASSWORD",
+                "RELEASE_KEYSTORE_PASSWORD",
+                "ANDROID_KEYSTORE_PASSWORD",
+                "UPLOAD_STORE_PASSWORD",
+                "MYAPP_UPLOAD_STORE_PASSWORD",
+                "storePassword"
+            ),
+            preferredAlias = resolveSigningValue(
+                "RELEASE_KEY_ALIAS",
+                "ANDROID_KEY_ALIAS",
+                "UPLOAD_KEY_ALIAS",
+                "MYAPP_UPLOAD_KEY_ALIAS",
+                "keyAlias"
+            ),
+            preferredKeyPassword = resolveSigningValue(
+                "RELEASE_KEY_PASSWORD",
+                "ANDROID_KEY_PASSWORD",
+                "UPLOAD_KEY_PASSWORD",
+                "MYAPP_UPLOAD_KEY_PASSWORD",
+                "keyPassword"
+            )
+        )
+    }
+
+    val hasReleaseSigning = verifiedReleaseSigning != null
 
     signingConfigs {
-        if (hasReleaseSigning) {
+        if (verifiedReleaseSigning != null) {
             create("release") {
-                storeFile = releaseKeystoreFile
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
+                storeFile = verifiedReleaseSigning["storeFile"] as File
+                storePassword = verifiedReleaseSigning["storePassword"] as String
+                keyAlias = verifiedReleaseSigning["keyAlias"] as String
+                keyPassword = verifiedReleaseSigning["keyPassword"] as String
             }
         }
     }
