@@ -41,7 +41,8 @@ captures/
 # Kotlin
 .kotlin/
 
-# Keystore files
+# Keystore and secret files
+.env
 release.keystore
 *.jks
 *.keystore

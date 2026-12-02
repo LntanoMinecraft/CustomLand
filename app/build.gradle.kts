@@ -1,4 +1,5 @@
 import java.io.File
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -22,6 +23,28 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val dotEnvValues = linkedMapOf<String, String>()
+    listOf(
+        rootProject.file(".env"),
+        project.file(".env")
+    ).filter { it.isFile }.forEach { envFile ->
+        envFile.readLines(Charsets.UTF_8).forEach { rawLine ->
+            val trimmed = rawLine.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) return@forEach
+            val normalized = trimmed.removePrefix("export ").trim()
+            val sepIdx = normalized.indexOf('=')
+            if (sepIdx <= 0) return@forEach
+            val k = normalized.substring(0, sepIdx).trim()
+            var v = normalized.substring(sepIdx + 1).trim()
+            if (v.length >= 2 && ((v.startsWith("\"") && v.endsWith("\"")) || (v.startsWith("'") && v.endsWith("'")))) {
+                v = v.substring(1, v.length - 1)
+            }
+            if (k.isNotEmpty() && v.isNotEmpty() && k !in dotEnvValues) {
+                dotEnvValues[k] = v
+            }
+        }
+    }
+
     val keystoreProps = Properties().apply {
         listOf(
             rootProject.file("keystore.properties"),
@@ -34,6 +57,7 @@ android {
         for (key in keys) {
             System.getenv(key)?.takeIf { it.isNotBlank() }?.let { return it }
             (project.findProperty(key) as? String)?.takeIf { it.isNotBlank() }?.let { return it }
+            dotEnvValues[key]?.takeIf { it.isNotBlank() }?.let { return it }
             keystoreProps.getProperty(key)?.takeIf { it.isNotBlank() }?.let { return it }
         }
         return null
@@ -50,7 +74,24 @@ android {
         return candidates.firstOrNull { it.isFile }?.canonicalFile
     }
 
-    val releaseKeystoreFile: File? = listOfNotNull(
+    fun decodeBase64Keystore(base64Content: String?): File? {
+        val raw = base64Content?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return try {
+            val normalized = raw.replace("\\n", "\n").replace("\\r", "")
+            val decodedBytes = Base64.getMimeDecoder().decode(normalized)
+            if (decodedBytes.isEmpty()) return null
+            val outFile = layout.buildDirectory.file("tmp/signing/release.keystore").get().asFile
+            outFile.parentFile?.mkdirs()
+            if (!outFile.isFile || !outFile.readBytes().contentEquals(decodedBytes)) {
+                outFile.writeBytes(decodedBytes)
+            }
+            outFile.canonicalFile
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    val explicitKeystoreFile: File? = listOfNotNull(
         resolveExistingFile(
             resolveSigningValue(
                 "SIGNING_STORE_FILE",
@@ -73,6 +114,18 @@ android {
         project.file("release.jks"),
         rootProject.file("upload-keystore.jks")
     ).firstOrNull { it.isFile && !it.name.equals("debug.keystore", ignoreCase = true) }
+
+    val releaseKeystoreFile: File? = explicitKeystoreFile ?: decodeBase64Keystore(
+        resolveSigningValue(
+            "SIGNING_KEY_BASE64",
+            "SIGNING_STORE_BASE64",
+            "KEYSTORE_BASE64",
+            "RELEASE_KEYSTORE_BASE64",
+            "RELEASE_KEY_BASE64",
+            "ANDROID_KEYSTORE_BASE64",
+            "UPLOAD_KEYSTORE_BASE64"
+        )
+    )
 
     val releaseStorePassword = resolveSigningValue(
         "SIGNING_STORE_PASSWORD",
