@@ -86,12 +86,18 @@ class IslandNotificationManager(context: Context) {
             hyperOsCompatEnabled = hyperOsCompatEnabled
         )
         runCatching {
+            val resolvedIcon = com.lntano.customland.data.db.IconType.resolve(
+                rawIconType = record.iconType,
+                category = record.categoryEnum,
+                merchant = record.merchant,
+                detailInfo = record.detailInfo
+            )
             notificationManager.notify(notificationId, notification)
             val hyperOsActive = hyperOsCompatEnabled && HyperOsFocusAdapter.isHyperOsFocusSupported(appContext)
             AppLogger.runtime(
                 tag = "LiveUpdate",
                 title = "已推送上岛通知",
-                summary = "${record.merchant} · ${record.code} · id=$notificationId${if (hyperOsActive) " · HyperOS" else ""}"
+                summary = "${record.merchant} · ${record.code} · icon=${resolvedIcon.name} · id=$notificationId${if (hyperOsActive) " · HyperOS" else ""}"
             )
         }.onFailure { err ->
             AppLogger.runtime(

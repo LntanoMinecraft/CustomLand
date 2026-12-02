@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lntano.customland.R
 import com.lntano.customland.data.db.EngineType
+import com.lntano.customland.data.db.IconType
 import com.lntano.customland.data.db.PickupRecordEntity
 import com.lntano.customland.data.db.RecordStatus
 import com.lntano.customland.data.db.SourceType
@@ -92,8 +93,14 @@ fun PickupCard(
                         .padding(4.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    val resolvedIconType = IconType.resolve(
+                        rawIconType = record.iconType,
+                        category = record.categoryEnum,
+                        merchant = record.merchant,
+                        detailInfo = record.detailInfo
+                    )
                     Image(
-                        painter = painterResource(id = record.iconTypeEnum.drawableRes),
+                        painter = painterResource(id = resolvedIconType.drawableRes),
                         contentDescription = record.merchant,
                         contentScale = ContentScale.Fit,
                         alpha = if (isActive) 1f else 0.6f,

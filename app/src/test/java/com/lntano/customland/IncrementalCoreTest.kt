@@ -174,4 +174,117 @@ class IncrementalCoreTest {
             com.lntano.customland.data.db.IconType.fromName(null, com.lntano.customland.data.db.RecordCategory.TICKET)
         )
     }
+
+    @Test
+    fun iconTypeResolveOverridesDefaultReceiptUsingKeywordsAndCategory() {
+        val resolve = com.lntano.customland.data.db.IconType::resolve
+        val cat = com.lntano.customland.data.db.RecordCategory.OTHER
+
+        // Explicit non-RECEIPT enum wins immediately
+        assertEquals(
+            com.lntano.customland.data.db.IconType.COFFEE,
+            resolve("COFFEE", cat, "自定义", "")
+        )
+
+        // Default RECEIPT from migrated rows still re-infers accurately from merchant + detailInfo
+        assertEquals(
+            com.lntano.customland.data.db.IconType.PACKAGE,
+            resolve("RECEIPT", cat, "丰巢快递柜", "东门3号柜")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.MILK_TEA,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.FOOD, "霸王茶姬", "伯牙绝弦")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.FRIED_CHICKEN,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.FOOD, "塔斯汀", "中国汉堡")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.BURGER,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.FOOD, "麦当劳", "双层吉士堡")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.CAKE,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.FOOD, "好利来", "全麦面包")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.NOODLES,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.FOOD, "重庆小面", "微辣")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.RICE_BOWL,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.FOOD, "黄焖鸡", "米饭一份")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.DESSERT,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.FOOD, "DQ", "暴风雪冰淇淋")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.FRUIT,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.FOOD, "百果园", "果切")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.SHOPPING_BAG,
+            resolve("RECEIPT", cat, "盒马", "超市自提")
+        )
+
+        // Spatial word "对面" does not falsely trigger NOODLES
+        assertEquals(
+            com.lntano.customland.data.db.IconType.RECEIPT,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.TICKET, "北京南站", "检票口14A 对面候车")
+        )
+
+        // Category fallback when no keyword matches
+        assertEquals(
+            com.lntano.customland.data.db.IconType.PACKAGE,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.EXPRESS, "物业前台", "代收件")
+        )
+        assertEquals(
+            com.lntano.customland.data.db.IconType.TAKEOUT_BAG,
+            resolve("RECEIPT", com.lntano.customland.data.db.RecordCategory.FOOD, "美团商户", "请凭号领取")
+        )
+    }
+
+    @Test
+    fun cloudJsonParserSupportsV2AndLegacyFieldsWithIconResolution() {
+        val recognizer = com.lntano.customland.core.ai.CloudAiRecognizer()
+
+        // v2 JSON where model returned default RECEIPT on a parcel -> auto-corrected to PACKAGE
+        val v2Parcel = recognizer.parseCloudJsonToExtraction(
+            """{"category":"EXPRESS","iconType":"RECEIPT","code":"19-5-5726","merchant":"菜鸟驿站","detailInfo":"顺丰包裹"}""",
+            com.lntano.customland.data.db.EngineType.CLOUD_VISION
+        )
+        assertEquals("19-5-5726", v2Parcel?.code)
+        assertEquals(com.lntano.customland.data.db.IconType.PACKAGE.name, v2Parcel?.iconType)
+
+        // Legacy CustomLand JSON (title/content/info/iconType)
+        val legacyKfc = recognizer.parseCloudJsonToExtraction(
+            """{"title":"肯德基","content":"取餐码 A026","info":"黄金脆皮鸡套餐","iconType":"FRIED_CHICKEN"}""",
+            com.lntano.customland.data.db.EngineType.CLOUD_VISION
+        )
+        assertEquals("A026", legacyKfc?.code)
+        assertEquals("肯德基", legacyKfc?.merchant)
+        assertEquals("黄金脆皮鸡套餐", legacyKfc?.detailInfo)
+        assertEquals(com.lntano.customland.data.db.IconType.FRIED_CHICKEN.name, legacyKfc?.iconType)
+        assertEquals(com.lntano.customland.data.db.RecordCategory.FOOD, legacyKfc?.category)
+
+        // Legacy JSON without iconType -> inferred to PACKAGE
+        val legacyParcel = recognizer.parseCloudJsonToExtraction(
+            """{"title":"丰巢快递柜","content":"829145","info":"东门3号柜"}""",
+            com.lntano.customland.data.db.EngineType.CLOUD_TEXT
+        )
+        assertEquals("829145", legacyParcel?.code)
+        assertEquals("丰巢快递柜", legacyParcel?.merchant)
+        assertEquals("东门3号柜", legacyParcel?.detailInfo)
+        assertEquals(com.lntano.customland.data.db.IconType.PACKAGE.name, legacyParcel?.iconType)
+        assertEquals(com.lntano.customland.data.db.RecordCategory.EXPRESS, legacyParcel?.category)
+
+        // Empty code returns null
+        assertNull(
+            recognizer.parseCloudJsonToExtraction(
+                """{"code":""}""",
+                com.lntano.customland.data.db.EngineType.CLOUD_VISION
+            )
+        )
+    }
 }

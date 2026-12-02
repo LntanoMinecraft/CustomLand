@@ -455,6 +455,12 @@ class ExtractionCoordinator(
         reuseNotifId: Int?
     ): PickupRecordEntity {
         val now = System.currentTimeMillis()
+        val resolvedIconType = com.lntano.customland.data.db.IconType.resolve(
+            rawIconType = extraction.iconType,
+            category = extraction.category,
+            merchant = extraction.merchant,
+            detailInfo = extraction.detailInfo
+        )
         val initial = PickupRecordEntity(
             category = extraction.category.name,
             code = extraction.code,
@@ -462,7 +468,7 @@ class ExtractionCoordinator(
             shortTitle = extraction.shortTitle,
             detailInfo = extraction.detailInfo,
             buttonText = extraction.buttonText,
-            iconType = extraction.iconType,
+            iconType = resolvedIconType.name,
             status = RecordStatus.ACTIVE.name,
             sourceType = sourceType.name,
             sourcePackage = sourcePackage,

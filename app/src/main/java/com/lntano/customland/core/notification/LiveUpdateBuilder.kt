@@ -12,6 +12,7 @@ import android.graphics.RectF
 import androidx.annotation.DrawableRes
 import androidx.core.app.NotificationCompat
 import com.lntano.customland.R
+import com.lntano.customland.data.db.IconType
 import com.lntano.customland.data.db.PickupRecordEntity
 import com.lntano.customland.data.db.RecordCategory
 import com.lntano.customland.ui.MainActivity
@@ -35,7 +36,13 @@ object LiveUpdateBuilder {
         hyperOsCompatEnabled: Boolean
     ): Notification {
         val smallIcon = iconResForCategory(record.categoryEnum)
-        val largeIconBitmap = decodeLargeIconBitmap(context, record.iconTypeEnum.drawableRes)
+        val resolvedIconType = IconType.resolve(
+            rawIconType = record.iconType,
+            category = record.categoryEnum,
+            merchant = record.merchant,
+            detailInfo = record.detailInfo
+        )
+        val largeIconBitmap = decodeLargeIconBitmap(context, resolvedIconType.drawableRes)
         val contentIntent = PendingIntent.getActivity(
             context,
             notificationId,

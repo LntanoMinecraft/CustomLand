@@ -6,6 +6,7 @@ import com.lntano.customland.core.log.AppLogger
 import com.lntano.customland.core.log.LogSanitizer
 import com.lntano.customland.core.ocr.ExtractionResult
 import com.lntano.customland.core.ocr.PickupRuleParser
+import com.lntano.customland.core.ocr.RuleConfig
 import com.lntano.customland.data.db.EngineType
 import com.lntano.customland.data.db.IconType
 import com.lntano.customland.data.db.LogLevel
@@ -80,6 +81,7 @@ class CloudAiRecognizer {
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
+        coerceInputValues = true
     }
 
     suspend fun recognizeVision(
@@ -102,6 +104,12 @@ class CloudAiRecognizer {
         val encoded = encodeBitmapJpeg(bitmap)
         val imageTag = "[IMAGE_BASE64_OMITTED, ${bitmap.width}x${bitmap.height}, ${encoded.sizeKb} KB]"
 
+        val visionTextPrompt = buildString {
+            appendLine(prompt)
+            appendLine()
+            append("请提取图中的核心取件码/取餐码/票务凭证，必填与场景对应的 iconType（不可省略），仅输出合法纯 JSON 对象。")
+        }
+
         fun buildPayload(includeThinking: Boolean): String = buildJsonObject {
             put("model", model)
             put("temperature", 0.1)
@@ -110,15 +118,11 @@ class CloudAiRecognizer {
             }
             putJsonArray("messages") {
                 addJsonObject {
-                    put("role", "system")
-                    put("content", prompt)
-                }
-                addJsonObject {
                     put("role", "user")
                     putJsonArray("content") {
                         addJsonObject {
                             put("type", "text")
-                            put("text", "请提取图中的核心取件码/取餐码/票务凭证并仅输出纯JSON。")
+                            put("text", visionTextPrompt)
                         }
                         addJsonObject {
                             put("type", "image_url")
@@ -175,7 +179,7 @@ class CloudAiRecognizer {
                 }
                 addJsonObject {
                     put("role", "user")
-                    put("content", "以下是屏幕 OCR 原文，请提取核心凭证并仅输出纯JSON：\n\n$ocrText")
+                    put("content", "以下是屏幕 OCR 原文，请提取核心凭证并必填准确的 iconType 枚举值，仅输出合法纯 JSON 对象：\n\n$ocrText")
                 }
             }
         }.toString()
@@ -373,8 +377,7 @@ class CloudAiRecognizer {
             val sanitizedContent = LogSanitizer.sanitize(cleanedJson, apiKey)
             val sanitizedReasoning = LogSanitizer.sanitizeNullable(messageFields.reasoningContent, apiKey)
 
-            val parsed = json.decodeFromString<CloudJsonSchema>(cleanedJson)
-            val extractedCode = parsed.code.trim()
+            val extraction = parseCloudJsonToExtraction(cleanedJson, engineType)
 
             val detailDump = buildString {
                 appendLine(summary)
@@ -389,7 +392,7 @@ class CloudAiRecognizer {
                 }
             }
 
-            if (extractedCode.isEmpty()) {
+            if (extraction == null) {
                 AppLogger.cloudApi(
                     title = "云端未识别到凭证",
                     summary = "$model · HTTP $code · $elapsed ms",
@@ -410,54 +413,9 @@ class CloudAiRecognizer {
                 )
             }
 
-            val category = runCatching {
-                RecordCategory.valueOf(parsed.category.trim().uppercase())
-            }.getOrDefault(RecordCategory.OTHER)
-
-            val shortTitle = parsed.shortTitle.trim().take(12).ifEmpty {
-                PickupRuleParser.buildShortTitle(
-                    when (category) {
-                        RecordCategory.EXPRESS -> "取件"
-                        RecordCategory.FOOD -> "取餐"
-                        RecordCategory.QUEUE -> "排号"
-                        RecordCategory.TICKET -> "票务"
-                        RecordCategory.OTHER -> "凭证"
-                    },
-                    extractedCode
-                )
-            }
-
-            val merchant = parsed.merchant.trim().ifEmpty { "识别凭证" }
-            val detailInfo = parsed.detailInfo.trim()
-            val resolvedIconType = parsed.iconType
-                .trim()
-                .takeIf { it.isNotEmpty() }
-                ?.let { rawIcon ->
-                    IconType.entries.firstOrNull {
-                        it.name.equals(rawIcon.replace('-', '_').replace(' ', '_'), ignoreCase = true)
-                    }
-                }
-                ?: PickupRuleParser.inferIconType(
-                    text = "$detailInfo ${parsed.shortTitle}",
-                    merchant = merchant,
-                    category = category
-                )
-
-            val extraction = ExtractionResult(
-                category = category,
-                code = extractedCode,
-                merchant = merchant,
-                shortTitle = shortTitle,
-                detailInfo = detailInfo,
-                buttonText = parsed.buttonText.trim().ifEmpty { "已取件" },
-                confidence = parsed.confidence.coerceIn(0f, 1f),
-                engineUsed = engineType,
-                iconType = resolvedIconType.name
-            )
-
             AppLogger.cloudApi(
                 title = "云端识别成功",
-                summary = "$model · 命中 $extractedCode · ${resolvedIconType.name} · HTTP $code · $elapsed ms",
+                summary = "$model · 命中 ${extraction.code} · ${extraction.iconType} · HTTP $code · $elapsed ms",
                 level = LogLevel.INFO,
                 detailPayload = detailDump,
                 durationMs = elapsed,
@@ -588,19 +546,181 @@ class CloudAiRecognizer {
             trimmed.startsWith("http://", ignoreCase = true)
     }
 
+    /**
+     * Parses both v2 JSON (category/iconType/code/merchant/detailInfo) and legacy v1 CustomLand JSON
+     * (title/content/info/iconType), resolving iconType through unified IconType.resolve(...).
+     */
+    internal fun parseCloudJsonToExtraction(
+        rawContent: String,
+        engineType: EngineType
+    ): ExtractionResult? {
+        val cleaned = stripMarkdownFences(rawContent)
+        val parsed = json.decodeFromString<CloudJsonSchema>(cleaned)
+
+        val rawCode = parsed.code.orEmpty().trim()
+        val legacyTitle = parsed.title.orEmpty().trim()
+        val legacyContent = parsed.content.orEmpty().trim()
+        val legacyInfo = parsed.info.orEmpty().trim()
+        val legacyCombined = listOf(legacyTitle, legacyContent, legacyInfo)
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
+        val legacyRuleMatch = if (rawCode.isEmpty() && legacyCombined.isNotBlank()) {
+            PickupRuleParser.parse(legacyCombined, RuleConfig(), engineType)
+        } else {
+            null
+        }
+
+        val extractedCode = rawCode.ifEmpty {
+            extractLegacyCode(legacyTitle, legacyContent, legacyInfo, legacyRuleMatch)
+        }
+        if (extractedCode.isEmpty()) {
+            return null
+        }
+
+        val merchant = parsed.merchant.orEmpty().trim().ifEmpty {
+            inferLegacyMerchant(legacyTitle, legacyContent, extractedCode, legacyRuleMatch)
+        }
+
+        val detailInfo = parsed.detailInfo.orEmpty().trim().ifEmpty {
+            inferLegacyDetail(legacyTitle, legacyContent, legacyInfo, merchant, extractedCode)
+        }
+
+        val rawIconType = parsed.iconType.orEmpty().trim().ifEmpty {
+            parsed.icon.orEmpty().trim()
+        }
+
+        val explicitCategory = parsed.category.orEmpty().trim().uppercase()
+            .takeIf { it.isNotEmpty() }
+            ?.let { cat -> runCatching { RecordCategory.valueOf(cat) }.getOrNull() }
+
+        val category = explicitCategory
+            ?: legacyRuleMatch?.category
+            ?: inferCategoryFromContext(rawIconType, merchant, "$detailInfo $legacyCombined")
+
+        val resolvedIconType = IconType.resolve(
+            rawIconType = rawIconType,
+            category = category,
+            merchant = merchant,
+            detailInfo = listOf(detailInfo, parsed.shortTitle.orEmpty(), legacyTitle, legacyContent, legacyInfo)
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+        )
+
+        val shortTitle = parsed.shortTitle.orEmpty().trim().take(12).ifEmpty {
+            extractedCode.take(12)
+        }
+
+        val defaultButton = when (category) {
+            RecordCategory.FOOD -> "已取餐"
+            RecordCategory.QUEUE -> "已入座"
+            RecordCategory.TICKET -> "已核销"
+            else -> "已取件"
+        }
+        val buttonText = parsed.buttonText.orEmpty().trim().ifEmpty { defaultButton }
+
+        return ExtractionResult(
+            category = category,
+            code = extractedCode,
+            merchant = merchant,
+            shortTitle = shortTitle,
+            detailInfo = detailInfo,
+            buttonText = buttonText,
+            confidence = (parsed.confidence ?: 0.9f).coerceIn(0f, 1f),
+            engineUsed = engineType,
+            iconType = resolvedIconType.name
+        )
+    }
+
+    private fun extractLegacyCode(
+        title: String,
+        content: String,
+        info: String,
+        ruleMatch: ExtractionResult?
+    ): String {
+        if (ruleMatch != null && ruleMatch.code.isNotBlank()) {
+            return ruleMatch.code.trim()
+        }
+        val prefixRegex = Regex("""^(?:取件码|取餐码|取餐号|取饮码|餐号|提货码|取货码|排队号|排号|检票口|登机口|取票码|核销码)[:：\s#]*""")
+        val candidates = listOf(content, title, info)
+            .map { it.replace(prefixRegex, "").trim() }
+            .filter { it.isNotBlank() }
+        candidates.firstOrNull { it.length <= 16 && it.any(Char::isDigit) }?.let { return it }
+        return candidates.firstOrNull { it.length <= 20 }.orEmpty()
+    }
+
+    private fun inferLegacyMerchant(
+        title: String,
+        content: String,
+        extractedCode: String,
+        ruleMatch: ExtractionResult?
+    ): String {
+        fun cleanCandidate(candidate: String): String? {
+            if (candidate.isBlank()) return null
+            if (candidate.equals(extractedCode, ignoreCase = true)) return null
+            val stripped = candidate.replace(extractedCode, "", ignoreCase = true)
+                .replace(Regex("""(?:取件码|取餐码|取餐号|取饮码|餐号|提货码|取货码|排队号|检票口|登机口)[:：\s·-]*"""), "")
+                .trim(' ', '·', '-', ':', '：', '#', '【', '】')
+            return stripped.takeIf { it.length >= 2 }
+        }
+        cleanCandidate(title)?.let { return it }
+        cleanCandidate(content)?.let { return it }
+        ruleMatch?.merchant?.takeIf { it.isNotBlank() }?.let { return it }
+        return "识别凭证"
+    }
+
+    private fun inferLegacyDetail(
+        title: String,
+        content: String,
+        info: String,
+        merchant: String,
+        extractedCode: String
+    ): String {
+        if (info.isNotBlank()) return info
+        val extras = listOf(content, title)
+            .filter { it.isNotBlank() && !it.equals(merchant, ignoreCase = true) && !it.equals(extractedCode, ignoreCase = true) }
+        return extras.joinToString(" · ")
+    }
+
+    private fun inferCategoryFromContext(
+        rawIconType: String,
+        merchant: String,
+        detail: String
+    ): RecordCategory {
+        val inferredIcon = IconType.resolve(rawIconType, RecordCategory.OTHER, merchant, detail)
+        return when (inferredIcon) {
+            IconType.PACKAGE -> RecordCategory.EXPRESS
+            IconType.MILK_TEA, IconType.COFFEE, IconType.BURGER, IconType.FRIED_CHICKEN,
+            IconType.RICE_BOWL, IconType.NOODLES, IconType.PIZZA, IconType.DESSERT,
+            IconType.CAKE, IconType.FRUIT, IconType.TAKEOUT_BAG -> RecordCategory.FOOD
+            else -> {
+                val combined = "$merchant $detail"
+                when {
+                    listOf("排队", "排号", "等位", "叫号", "桌号").any { combined.contains(it) } -> RecordCategory.QUEUE
+                    listOf("检票", "登机", "车票", "高铁", "火车", "航班", "座位").any { combined.contains(it) } -> RecordCategory.TICKET
+                    else -> RecordCategory.OTHER
+                }
+            }
+        }
+    }
+
     private data class EncodedImage(val base64: String, val sizeKb: Int)
     private data class AssistantMessageFields(val content: String, val reasoningContent: String?)
 
     @Serializable
     private data class CloudJsonSchema(
-        val category: String = "OTHER",
-        val iconType: String = "",
-        val code: String = "",
-        val merchant: String = "",
-        val shortTitle: String = "",
-        val detailInfo: String = "",
-        val buttonText: String = "已取件",
-        val confidence: Float = 0.9f
+        val category: String? = null,
+        val iconType: String? = null,
+        val icon: String? = null,
+        val code: String? = null,
+        val merchant: String? = null,
+        val shortTitle: String? = null,
+        val detailInfo: String? = null,
+        val buttonText: String? = null,
+        val confidence: Float? = null,
+        // Backward compatibility with legacy CustomLand prompt schema
+        val title: String? = null,
+        val content: String? = null,
+        val info: String? = null
     )
 
     companion object {
@@ -660,31 +780,41 @@ class CloudAiRecognizer {
 只输出合法纯 JSON 对象，严禁输出任何 Markdown 代码块或解释性文字。
 若画面中没有有效凭证（或仅为登录/银行验证码），请返回 {"code":""}。
 
-JSON Schema:
+JSON Schema（iconType 为必填项，必须从以下 14 个枚举值中精确选择一个）：
 {
   "category": "EXPRESS | FOOD | QUEUE | TICKET | OTHER",
   "iconType": "PACKAGE | RECEIPT | MILK_TEA | COFFEE | BURGER | FRIED_CHICKEN | RICE_BOWL | NOODLES | PIZZA | DESSERT | CAKE | FRUIT | TAKEOUT_BAG | SHOPPING_BAG",
   "code": "纯核心凭证字符，不含前缀词与空格（如 3-2-4018、A0159、B12）",
-  "merchant": "精简品牌或驿站名（2-8字）",
-  "shortTitle": "简短标题（优先直接填纯凭证 code）",
+  "merchant": "精简品牌或驿站名（2-8字，去除分店括号与冗长后缀）",
+  "shortTitle": "简短标题（直接填纯凭证 code）",
   "detailInfo": "简短补充信息（地址/快递公司/商品/检票口，不超过40字）",
   "buttonText": "已取件 或 已取餐 或 已核销",
   "confidence": 0.95
 }
 
-规则：
-1. iconType 映射：快递/驿站/快递柜→PACKAGE；奶茶/果茶→MILK_TEA；咖啡→COFFEE；汉堡/西餐→BURGER；炸鸡/小食→FRIED_CHICKEN；米饭/简餐→RICE_BOWL；面条/粉→NOODLES；披萨→PIZZA；甜品/冰淇淋→DESSERT；蛋糕/面包→CAKE；水果→FRUIT；通用外卖→TAKEOUT_BAG；商超购物→SHOPPING_BAG；车票/检票口/登机口/排号小票/默认→RECEIPT。
-2. merchant 店名缩略：去除括号分店名、商圈名与冗长后缀，例如「瑞幸咖啡(中关村广场店)」→「瑞幸咖啡」、「菜鸟驿站(阳光小区南门3号楼)」→「菜鸟驿站」、「霸王茶姬CHAGEE(万象城店)」→「霸王茶姬」。
+iconType 14 种场景枚举说明（必填）：
+- PACKAGE：快递包裹 / 菜鸟驿站 / 丰巢 / 兔喜 / 快递柜 / 取件码
+- MILK_TEA：奶茶 / 果茶（霸王茶姬 / 蜜雪冰城 / 喜茶 / 茶百道 / 古茗 / 一点点 / 沪上阿姨 / CoCo 等）
+- COFFEE：咖啡（瑞幸 / 星巴克 / 库迪 / Manner 等）
+- FRIED_CHICKEN：炸鸡 / 小食（肯德基 / KFC / 华莱士 / 塔斯汀 / 鸡排 等）
+- BURGER：汉堡 / 西餐（麦当劳 / 汉堡王 / 赛百味 等）
+- RICE_BOWL：米饭 / 盖饭 / 便当 / 快餐 / 黄焖鸡
+- NOODLES：面条 / 米粉 / 螺蛳粉 / 拉面 / 米线
+- PIZZA：披萨（必胜客 / 达美乐 等）
+- DESSERT：甜品 / 冰淇淋 / 雪糕 / DQ
+- CAKE：蛋糕 / 面包 / 烘焙 / 好利来
+- FRUIT：水果 / 百果园 / 鲜丰
+- TAKEOUT_BAG：通用外卖（无法细分具体品类的外卖订单）
+- SHOPPING_BAG：商超购物（超市 / 便利店 / 盒马 / 山姆 / 罗森 / 711）
+- RECEIPT：仅用于车票 / 检票口 / 登机口 / 排队叫号小票或无法归类的其他凭证
 
-示例：
-输入：「【菜鸟驿站】您的顺丰包裹已到阳光花园3号楼驿站，凭取件码 19-5-5726 领取」
-输出：{"category":"EXPRESS","iconType":"PACKAGE","code":"19-5-5726","merchant":"菜鸟驿站","shortTitle":"19-5-5726","detailInfo":"顺丰包裹 · 阳光花园3号楼驿站","buttonText":"已取件","confidence":0.98}
+示例 1（肯德基取餐码）：
+输入：「肯德基(万达广场店) 请凭取餐码 A026 取餐 黄金脆皮鸡套餐 制作完成」
+输出：{"category":"FOOD","iconType":"FRIED_CHICKEN","code":"A026","merchant":"肯德基","shortTitle":"A026","detailInfo":"黄金脆皮鸡套餐 制作完成","buttonText":"已取餐","confidence":0.98}
 
-输入：「瑞幸咖啡(星耀广场店) 制作完成 取餐码 A0159 生椰拿铁 大杯 冰」
-输出：{"category":"FOOD","iconType":"COFFEE","code":"A0159","merchant":"瑞幸咖啡","shortTitle":"A0159","detailInfo":"生椰拿铁 大杯 冰","buttonText":"已取餐","confidence":0.97}
-
-输入：「G102次 北京南-上海虹桥 检票口 14A 08车05F」
-输出：{"category":"TICKET","iconType":"RECEIPT","code":"14A","merchant":"铁路检票","shortTitle":"14A","detailInfo":"G102次 08车05F 北京南-上海虹桥","buttonText":"已核销","confidence":0.95}
+示例 2（丰巢快递柜）：
+输入：「【丰巢】您的顺丰包裹已存入阳光小区东门3号丰巢快递柜，凭取件码 829145 领取」
+输出：{"category":"EXPRESS","iconType":"PACKAGE","code":"829145","merchant":"丰巢快递柜","shortTitle":"829145","detailInfo":"顺丰包裹 · 阳光小区东门3号柜","buttonText":"已取件","confidence":0.98}
         """.trimIndent()
     }
 }

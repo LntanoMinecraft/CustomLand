@@ -33,7 +33,12 @@ data class PickupRecordEntity(
         get() = runCatching { RecordCategory.valueOf(category) }.getOrDefault(RecordCategory.OTHER)
 
     val iconTypeEnum: IconType
-        get() = IconType.fromName(iconType, categoryEnum)
+        get() = IconType.resolve(
+            rawIconType = iconType,
+            category = categoryEnum,
+            merchant = merchant,
+            detailInfo = detailInfo
+        )
 
     val statusEnum: RecordStatus
         get() = runCatching { RecordStatus.valueOf(status) }.getOrDefault(RecordStatus.ACTIVE)

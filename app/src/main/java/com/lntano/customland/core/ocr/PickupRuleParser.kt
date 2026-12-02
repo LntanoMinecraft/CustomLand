@@ -54,64 +54,6 @@ object PickupRuleParser {
         "汉堡王", "塔斯汀", "必胜客", "美团外卖", "淘宝闪购", "饿了么"
     )
 
-    private val ICON_COFFEE_KEYWORDS = listOf(
-        "瑞幸", "星巴克", "库迪", "咖啡", "manner", "seesaw", "tims", "m stand",
-        "luckin", "starbucks", "拿铁", "美式", "生椰", "espresso", "coffee"
-    )
-
-    private val ICON_MILK_TEA_KEYWORDS = listOf(
-        "蜜雪", "霸王茶姬", "喜茶", "奈雪", "古茗", "茶百道", "一点点", "沪上阿姨",
-        "茶颜悦色", "coco", "书亦", "柠季", "益禾堂", "奶茶", "果茶", "柠檬茶", "波霸", "杨枝甘露"
-    )
-
-    private val ICON_FRIED_CHICKEN_KEYWORDS = listOf(
-        "肯德基", "kfc", "炸鸡", "华莱士", "德克士", "正新鸡排", "鸡排", "炸串", "小食", "烧烤", "卤味"
-    )
-
-    private val ICON_BURGER_KEYWORDS = listOf(
-        "麦当劳", "汉堡王", "塔斯汀", "汉堡", "赛百味", "mcdonald", "burger", "牛排", "西餐", "三明治"
-    )
-
-    private val ICON_PIZZA_KEYWORDS = listOf(
-        "必胜客", "达美乐", "尊宝", "披萨", "比萨", "pizza"
-    )
-
-    private val ICON_NOODLES_KEYWORDS = listOf(
-        "拉面", "牛肉面", "面馆", "面条", "拌面", "热干面", "酸辣粉", "螺蛳粉",
-        "米粉", "米线", "肠粉", "乌冬", "和府捞面", "陈香贵", "马记永", "五谷渔粉"
-    )
-
-    private val ICON_RICE_BOWL_KEYWORDS = listOf(
-        "盖浇饭", "米饭", "简餐", "快餐", "老乡鸡", "乡村基", "大米先生", "吉野家",
-        "永和大王", "煲仔饭", "黄焖鸡", "烤肉饭", "木桶饭", "便当", "盒饭", "轻食"
-    )
-
-    private val ICON_CAKE_KEYWORDS = listOf(
-        "蛋糕", "面包", "烘焙", "好利来", "鲍师傅", "泸溪河", "巴黎贝甜", "味多美", "85度c", "吐司", "可颂"
-    )
-
-    private val ICON_DESSERT_KEYWORDS = listOf(
-        "甜品", "冰淇淋", "雪糕", "哈根达斯", "dq", "满记", "鲜芋仙", "双皮奶", "芋泥", "糖水", "冰沙"
-    )
-
-    private val ICON_FRUIT_KEYWORDS = listOf(
-        "水果", "百果园", "鲜丰", "果切", "切果", "榴莲", "草莓", "车厘子", "西瓜"
-    )
-
-    private val ICON_SHOPPING_KEYWORDS = listOf(
-        "盒马", "山姆", "沃尔玛", "永辉", "大润发", "小象超市", "美团买菜", "叮咚买菜",
-        "屈臣氏", "名创优品", "超市", "商超", "便利店", "罗森", "全家", "7-11", "购物"
-    )
-
-    private val ICON_TAKEOUT_KEYWORDS = listOf(
-        "外卖", "美团外卖", "饿了么", "淘宝闪购", "京东秒送", "取餐", "出餐"
-    )
-
-    private val ICON_RECEIPT_KEYWORDS = listOf(
-        "车票", "检票口", "登机口", "高铁", "火车", "航班", "候车室",
-        "排队", "排号", "等位", "叫号", "桌号", "座位号", "取票码", "核销码", "入场码"
-    )
-
     // Structured shelf-code: e.g. 1-2-3045, A1-02-108, 23-4-1502, B-104
     private val EXPRESS_SHELF_CODE_REGEX =
         Regex("""(?<![A-Za-z0-9-])([A-Za-z]?\d{1,3}(?:-[A-Za-z0-9]{1,4}){1,3})(?![A-Za-z0-9-])""")
@@ -172,37 +114,18 @@ object PickupRuleParser {
     }
 
     /**
-     * Infers the most fitting 3D scene IconType from raw text, merchant name, and record category.
+     * Infers the most fitting 3D scene IconType via unified IconType.resolve(...).
      */
     fun inferIconType(
         text: String,
         merchant: String? = null,
         category: RecordCategory = RecordCategory.OTHER
-    ): IconType {
-        val combined = "${merchant.orEmpty()} $text"
-
-        fun matchesAny(keywords: List<String>): Boolean =
-            keywords.any { combined.contains(it, ignoreCase = true) }
-
-        return when {
-            category == RecordCategory.EXPRESS || matchesAny(EXPRESS_KEYWORDS) -> IconType.PACKAGE
-            matchesAny(ICON_COFFEE_KEYWORDS) -> IconType.COFFEE
-            matchesAny(ICON_MILK_TEA_KEYWORDS) -> IconType.MILK_TEA
-            matchesAny(ICON_PIZZA_KEYWORDS) -> IconType.PIZZA
-            matchesAny(ICON_FRIED_CHICKEN_KEYWORDS) -> IconType.FRIED_CHICKEN
-            matchesAny(ICON_BURGER_KEYWORDS) -> IconType.BURGER
-            matchesAny(ICON_NOODLES_KEYWORDS) -> IconType.NOODLES
-            matchesAny(ICON_RICE_BOWL_KEYWORDS) -> IconType.RICE_BOWL
-            matchesAny(ICON_CAKE_KEYWORDS) -> IconType.CAKE
-            matchesAny(ICON_DESSERT_KEYWORDS) -> IconType.DESSERT
-            matchesAny(ICON_FRUIT_KEYWORDS) -> IconType.FRUIT
-            matchesAny(ICON_SHOPPING_KEYWORDS) -> IconType.SHOPPING_BAG
-            matchesAny(ICON_RECEIPT_KEYWORDS) -> IconType.RECEIPT
-            matchesAny(ICON_TAKEOUT_KEYWORDS) -> IconType.TAKEOUT_BAG
-            category == RecordCategory.FOOD -> IconType.TAKEOUT_BAG
-            else -> IconType.RECEIPT
-        }
-    }
+    ): IconType = IconType.resolve(
+        rawIconType = null,
+        category = category,
+        merchant = merchant.orEmpty(),
+        detailInfo = text
+    )
 
     private fun parseCustomRegex(
         text: String,
@@ -219,13 +142,19 @@ object PickupRuleParser {
                 .trim()
             if (isValidCode(code)) {
                 val merchant = extractMerchant(text) ?: "自定义规则"
-                val iconType = inferIconType(text, merchant, RecordCategory.OTHER)
+                val detailInfo = extractDetailSnippet(text, code)
+                val iconType = IconType.resolve(
+                    rawIconType = null,
+                    category = RecordCategory.OTHER,
+                    merchant = merchant,
+                    detailInfo = "$detailInfo $text"
+                )
                 return ExtractionResult(
                     category = RecordCategory.OTHER,
                     code = code,
                     merchant = merchant,
                     shortTitle = buildShortTitle("凭证", code),
-                    detailInfo = extractDetailSnippet(text, code),
+                    detailInfo = detailInfo,
                     buttonText = "已取件",
                     confidence = 0.92f,
                     engineUsed = engineType,
@@ -242,17 +171,18 @@ object PickupRuleParser {
         val anchored = EXPRESS_ANCHORED_REGEX.find(text)?.groupValues?.getOrNull(1)?.trim()
         if (anchored != null && isValidCode(anchored)) {
             val merchant = extractMerchant(text, KNOWN_EXPRESS_MERCHANTS) ?: "快递取件"
+            val detailInfo = extractDetailSnippet(text, anchored)
             val confidence = if (anchored.contains("-")) 0.96f else 0.90f
             return ExtractionResult(
                 category = RecordCategory.EXPRESS,
                 code = anchored,
                 merchant = merchant,
                 shortTitle = buildShortTitle("取件", anchored),
-                detailInfo = extractDetailSnippet(text, anchored),
+                detailInfo = detailInfo,
                 buttonText = "已取件",
                 confidence = confidence,
                 engineUsed = engineType,
-                iconType = inferIconType(text, merchant, RecordCategory.EXPRESS).name
+                iconType = IconType.resolve(null, RecordCategory.EXPRESS, merchant, "$detailInfo $text").name
             )
         }
 
@@ -264,16 +194,17 @@ object PickupRuleParser {
                 }
             if (shelfMatch != null) {
                 val merchant = extractMerchant(text, KNOWN_EXPRESS_MERCHANTS) ?: "快递驿站"
+                val detailInfo = extractDetailSnippet(text, shelfMatch)
                 return ExtractionResult(
                     category = RecordCategory.EXPRESS,
                     code = shelfMatch,
                     merchant = merchant,
                     shortTitle = buildShortTitle("取件", shelfMatch),
-                    detailInfo = extractDetailSnippet(text, shelfMatch),
+                    detailInfo = detailInfo,
                     buttonText = "已取件",
                     confidence = 0.88f,
                     engineUsed = engineType,
-                    iconType = inferIconType(text, merchant, RecordCategory.EXPRESS).name
+                    iconType = IconType.resolve(null, RecordCategory.EXPRESS, merchant, "$detailInfo $text").name
                 )
             }
         }
@@ -286,16 +217,17 @@ object PickupRuleParser {
         val anchored = FOOD_ANCHORED_REGEX.find(text)?.groupValues?.getOrNull(1)?.trim()
         if (anchored != null && isValidCode(anchored)) {
             val merchant = extractMerchant(text, KNOWN_FOOD_MERCHANTS) ?: "餐饮取餐"
+            val detailInfo = extractDetailSnippet(text, anchored)
             return ExtractionResult(
                 category = RecordCategory.FOOD,
                 code = anchored,
                 merchant = merchant,
                 shortTitle = buildShortTitle("取餐", anchored),
-                detailInfo = extractDetailSnippet(text, anchored),
+                detailInfo = detailInfo,
                 buttonText = "已取餐",
                 confidence = 0.93f,
                 engineUsed = engineType,
-                iconType = inferIconType(text, merchant, RecordCategory.FOOD).name
+                iconType = IconType.resolve(null, RecordCategory.FOOD, merchant, "$detailInfo $text").name
             )
         }
 
@@ -305,16 +237,17 @@ object PickupRuleParser {
                 .firstOrNull { isValidCode(it) }
             if (standalone != null) {
                 val merchant = extractMerchant(text, KNOWN_FOOD_MERCHANTS) ?: "餐饮取餐"
+                val detailInfo = extractDetailSnippet(text, standalone)
                 return ExtractionResult(
                     category = RecordCategory.FOOD,
                     code = standalone,
                     merchant = merchant,
                     shortTitle = buildShortTitle("取餐", standalone),
-                    detailInfo = extractDetailSnippet(text, standalone),
+                    detailInfo = detailInfo,
                     buttonText = "已取餐",
                     confidence = 0.84f,
                     engineUsed = engineType,
-                    iconType = inferIconType(text, merchant, RecordCategory.FOOD).name
+                    iconType = IconType.resolve(null, RecordCategory.FOOD, merchant, "$detailInfo $text").name
                 )
             }
         }
@@ -333,16 +266,17 @@ object PickupRuleParser {
         val category = if (isQueue) RecordCategory.QUEUE else RecordCategory.TICKET
         val prefix = if (isQueue) "排号" else "票务"
         val merchant = extractMerchant(text) ?: if (isQueue) "排队等位" else "出行票务"
+        val detailInfo = extractDetailSnippet(text, code)
         return ExtractionResult(
             category = category,
             code = code,
             merchant = merchant,
             shortTitle = buildShortTitle(prefix, code),
-            detailInfo = extractDetailSnippet(text, code),
+            detailInfo = detailInfo,
             buttonText = if (isQueue) "已入座" else "已核销",
             confidence = 0.85f,
             engineUsed = engineType,
-            iconType = inferIconType(text, merchant, category).name
+            iconType = IconType.resolve(null, category, merchant, "$detailInfo $text").name
         )
     }
 
