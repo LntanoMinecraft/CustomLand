@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Floating island capsule with negative-space dot & bar -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M38.5,31h31a7.5,7.5 0,0 1,0 15h-31a7.5,7.5 0,0 1,0 -15zM41.5,35.5a3,3 0,1 0,0 6a3,3 0,1 0,0 -6zM49.5,36.5a2,2 0,0 0,0 4h17a2,2 0,0 0,0 -4h-17z" />
+
+    <!-- Pickup ticket card with negative-space code lines -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M43,49h22a9,9 0,0 1,9 9v10a9,9 0,0 1,-9 9h-22a9,9 0,0 1,-9 -9v-10a9,9 0,0 1,9 -9zM43,58a2.2,2.2 0,0 0,0 4.4h14a2.2,2.2 0,0 0,0 -4.4h-14zM43,66a2.2,2.2 0,0 0,0 4.4h22a2.2,2.2 0,0 0,0 -4.4h-22z" />
+</vector>

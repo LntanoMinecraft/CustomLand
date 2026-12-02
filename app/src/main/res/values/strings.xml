@@ -1,111 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CustomLand</string>
-    <string name="nav_home">Home</string>
-    <string name="nav_settings">Settings</string>
-    <string name="app_version">Version: %1$s</string>
-    <string name="developer_name">Developer: MUK</string>
-    <string name="coolapk_link_text">View Developer on Coolapk</string>
+    <string name="app_tagline">离线取件码提取与实时通知工具</string>
 
-    <string name="permission_settings">Permission Settings</string>
+    <!-- Navigation -->
+    <string name="nav_home">取件</string>
+    <string name="nav_engine">引擎</string>
+    <string name="nav_settings">设置</string>
 
-    <string name="accessibility_service">Accessibility Service</string>
-    <string name="accessibility_service_description">Accessibility Service is used to capture screenshots for AI recognition.</string>
+    <!-- System Labels & Services -->
+    <string name="label_screenshot_recognition">截屏提取</string>
+    <string name="label_accessibility_service">CustomLand 截屏服务</string>
+    <string name="accessibility_service_description">仅在触发截屏提取时截取当前画面，用于识别取件码与取餐码。</string>
+    <string name="label_notification_listener">CustomLand 通知直通提取</string>
 
-    <string name="notification_permission">Notification Permission</string>
-    <string name="dialog_notification_permission_title">Permission Required</string>
-    <string name="dialog_notification_permission_message">Notification permission is required to display recognition results. Please enable it manually in Settings.</string>
+    <!-- Notification Channels & Actions -->
+    <string name="notif_channel_island_name">取件与取餐胶囊</string>
+    <string name="notif_channel_island_desc">常驻展示待取快递码、取餐码与票务凭证</string>
+    <string name="notif_channel_status_name">提取状态</string>
+    <string name="notif_channel_status_desc">显示识别进度与异常提醒</string>
+    <string name="notif_recognizing">识别中…</string>
+    <string name="notif_recognizing_detail">正在提取屏幕凭证</string>
+    <string name="notif_action_copy">复制</string>
+    <string name="notif_action_picked_up">已取件</string>
+    <string name="notif_action_open_app">打开原应用</string>
+    <string name="notif_copied_toast">已复制：%1$s</string>
+    <string name="notif_marked_picked_toast">已标记取件</string>
+    <string name="notif_open_app_failed">未找到对应应用</string>
 
-    <string name="root_permission">Root Permission (Optional)</string>
-    <string name="root_permission_desc">Root access allows automatic enabling of accessibility services during recognition.</string>
+    <!-- Categories -->
+    <string name="category_express">快递</string>
+    <string name="category_food">取餐</string>
+    <string name="category_queue">排队</string>
+    <string name="category_ticket">票务</string>
+    <string name="category_other">凭证</string>
 
-    <string name="status_enabled">Enabled</string>
-    <string name="status_disabled">Disabled</string>
-    <string name="status_root_granted">Granted</string>
-    <string name="status_recognizing">Recognizing</string>
+    <!-- Run Modes & Strategies -->
+    <string name="mode_accessibility">无障碍</string>
+    <string name="mode_accessibility_full">标准无障碍</string>
+    <string name="mode_root">Root 极速</string>
+    <string name="strategy_hybrid">本地优先</string>
+    <string name="strategy_local_only">仅本地</string>
+    <string name="strategy_cloud_vision">仅云端</string>
+    <string name="cloud_mode_vision">视觉直识</string>
+    <string name="cloud_mode_ocr_text">本地 OCR + 文本</string>
 
-    <string name="other_settings">Other Settings</string>
+    <!-- Sources & Engines -->
+    <string name="source_screenshot">截屏</string>
+    <string name="source_notification">通知</string>
+    <string name="source_share">分享</string>
+    <string name="source_picker">选图</string>
+    <string name="engine_local_ocr">本地 OCR</string>
+    <string name="engine_local_notif">通知规则</string>
+    <string name="engine_cloud_vision">云端视觉</string>
+    <string name="engine_cloud_text">云端文本</string>
 
-    <string name="hide_from_recents">Hide from Recents</string>
-    <string name="hide_from_recents_desc">Hide the app from the recent tasks list (Overview) when exiting from home.</string>
+    <!-- Home Screen -->
+    <string name="home_title">取件</string>
+    <string name="home_filter_active">待取</string>
+    <string name="home_filter_picked">已取</string>
+    <string name="home_filter_all">全部</string>
+    <string name="home_pick_image">选图识别</string>
+    <string name="home_clear_picked">清理已取</string>
+    <string name="home_permission_banner_title">补全运行权限</string>
+    <string name="home_permission_banner_desc">需开启通知或截屏权限才能正常上岛</string>
+    <string name="home_permission_fix_root">一键配置</string>
+    <string name="home_permission_go_settings">去设置</string>
+    <string name="home_promoted_banner_title">开启实时更新通知</string>
+    <string name="home_promoted_banner_desc">授权后可在状态栏胶囊常驻显示取件码</string>
+    <string name="home_promoted_action">去授权</string>
+    <string name="home_empty_active_title">暂无待取凭证</string>
+    <string name="home_empty_active_desc">下拉控制中心点击磁贴，或选图、分享截图开始提取</string>
+    <string name="home_empty_picked_title">暂无已取记录</string>
+    <string name="home_empty_picked_desc">点击卡片或通知中的“已取件”后会归档到这里</string>
+    <string name="home_empty_all_title">还没有识别记录</string>
+    <string name="home_empty_all_desc">点击右上角选图，或通过快捷磁贴触发截屏识别</string>
+    <string name="home_card_copy">复制</string>
+    <string name="home_card_repost">重发上岛</string>
+    <string name="home_card_picked">已取件</string>
+    <string name="home_card_reposted_toast">已重新推送到通知栏</string>
+    <string name="home_cleared_picked_toast">已清理已取记录</string>
+    <string name="home_recognizing_progress">正在识别图片…</string>
+    <string name="home_recognize_success">已提取：%1$s</string>
+    <string name="home_recognize_failed">未识别到有效凭证：%1$s</string>
 
-    <string name="ai_settings">AI Settings</string>
-    <string name="hint_api_address">API Address</string>
-    <string name="hint_api_key">API Key</string>
-    <string name="hint_model_name">Model Name</string>
+    <!-- Engine Screen -->
+    <string name="engine_title">引擎</string>
+    <string name="engine_section_strategy">识别策略</string>
+    <string name="engine_strategy_hybrid_desc">优先离线 OCR，未命中时再调用云端模型</string>
+    <string name="engine_strategy_local_desc">全程离线运行，不发出任何网络请求</string>
+    <string name="engine_strategy_cloud_desc">预处理后直接发送至云端视觉模型</string>
+    <string name="engine_section_notification">通知直通提取</string>
+    <string name="engine_notif_enable">自动提取通知凭证</string>
+    <string name="engine_notif_enable_desc">仅在本地解析快递与取餐通知，不上传云端</string>
+    <string name="engine_notif_permission_missing">尚未授予通知使用权</string>
+    <string name="engine_notif_grant">去授权</string>
+    <string name="engine_notif_packages_title">监听应用列表</string>
+    <string name="engine_notif_packages_count">已选 %1$d 个应用</string>
+    <string name="engine_notif_add_package">添加包名</string>
+    <string name="engine_notif_package_hint">例如 com.cainiao.wireless</string>
+    <string name="engine_section_local_rules">本地规则引擎</string>
+    <string name="engine_rule_express">快递取件码</string>
+    <string name="engine_rule_food">外卖与饮品取餐码</string>
+    <string name="engine_rule_queue_ticket">排队号与票务凭证</string>
+    <string name="engine_custom_regex_title">自定义正则表达式</string>
+    <string name="engine_custom_regex_desc">按行填写额外匹配规则，命中的首个分组或全文作为取件码</string>
+    <string name="engine_custom_regex_hint">例如 取件码[:：]?\\s*([A-Z0-9-]{4,12})</string>
+    <string name="engine_section_cloud">云端模型</string>
+    <string name="engine_provider_label">服务商预设</string>
+    <string name="engine_provider_qwen">阿里云百炼</string>
+    <string name="engine_provider_deepseek">DeepSeek</string>
+    <string name="engine_provider_zhipu">智谱 AI</string>
+    <string name="engine_provider_siliconflow">硅基流动</string>
+    <string name="engine_provider_gemini">Google Gemini</string>
+    <string name="engine_provider_custom">自定义</string>
+    <string name="engine_base_url">接口地址</string>
+    <string name="engine_api_key">API Key（本地加密存储）</string>
+    <string name="engine_model_name">模型名称</string>
+    <string name="engine_cloud_mode">调用方式</string>
+    <string name="engine_deepseek_text_hint">DeepSeek 为纯文本模型，已自动切换为本地 OCR + 云端文本精炼</string>
+    <string name="engine_custom_prompt">自定义提示词</string>
+    <string name="engine_custom_prompt_desc">留空时使用内置 JSON 结构化提示词</string>
+    <string name="engine_test_connection">测试连通性</string>
+    <string name="engine_testing">测试中…</string>
+    <string name="engine_test_ok">连通正常 · %1$d ms</string>
+    <string name="engine_test_fail">连接失败：%1$s</string>
+    <string name="engine_save_config">保存配置</string>
+    <string name="engine_saved_toast">引擎配置已保存</string>
 
-    <string name="detail_title">Notification Details</string>
+    <!-- Settings Screen -->
+    <string name="settings_title">设置</string>
+    <string name="settings_section_runtime">运行模式</string>
+    <string name="settings_mode_accessibility_desc">通过系统无障碍接口截屏，无需 Root</string>
+    <string name="settings_mode_root_desc">零落盘内存管道截屏，无需开启无障碍，可绕过截屏限制</string>
+    <string name="settings_root_denied_toast">未获取到 Root 权限，已切回标准无障碍模式</string>
+    <string name="settings_root_granted_toast">已切换至 Root 极速模式</string>
+    <string name="settings_root_one_click">一键静默配置权限</string>
+    <string name="settings_root_configuring">配置中…</string>
+    <string name="settings_root_done_toast">已完成静默权限配置</string>
+    <string name="settings_check_notification">通知发送权限</string>
+    <string name="settings_check_promoted">实时更新推广通知</string>
+    <string name="settings_check_accessibility">无障碍截屏服务</string>
+    <string name="settings_check_notif_listener">通知使用权</string>
+    <string name="settings_check_battery">电池优化白名单</string>
+    <string name="settings_status_ready">已就绪</string>
+    <string name="settings_status_missing">未开启</string>
+    <string name="settings_status_not_needed">免开启</string>
 
-    <string name="tab_screenshot">Screenshot</string>
-    <string name="tab_debug_info">Debug Info</string>
+    <string name="settings_section_capture">截屏与通知</string>
+    <string name="settings_tile_delay">磁贴收起延迟</string>
+    <string name="settings_tile_delay_value">%1$d ms</string>
+    <string name="settings_crop_edges">自动裁切状态栏与导航条</string>
+    <string name="settings_crop_edges_desc">避免时间与电量数字干扰识别</string>
+    <string name="settings_hyperos_compat">HyperOS 焦点通知兼容</string>
+    <string name="settings_hyperos_compat_desc">检测到小米焦点协议时注入超级岛参数</string>
+    <string name="settings_hyperos_detected">已检测到焦点协议 v%1$d</string>
+    <string name="settings_hyperos_not_detected">当前设备未检测到焦点协议</string>
+    <string name="settings_save_debug_screenshots">保存调试截图</string>
+    <string name="settings_save_debug_screenshots_desc">默认仅内存处理；开启后以 WebP 保留最近 20 张且 7 天自动清理</string>
+    <string name="settings_clear_cache">清空截图与调试日志</string>
+    <string name="settings_clear_cache_desc">当前占用 %1$s</string>
+    <string name="settings_cache_cleared_toast">已清空缓存与日志</string>
 
-    <string name="screenshot_description">Notification Screenshot</string>
-    <string name="no_screenshot">No screenshot available</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_theme_mode">深浅色模式</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_dynamic_color">动态取色</string>
+    <string name="settings_dynamic_color_desc">跟随壁纸生成 Material You 配色</string>
+    <string name="settings_color_palette">内置色盘</string>
+    <string name="settings_language">应用语言</string>
+    <string name="settings_lang_system">跟随系统</string>
+    <string name="settings_lang_zh">简体中文</string>
+    <string name="settings_lang_en">English</string>
 
-    <string name="no_debug_info">No debug info available</string>
-    <string name="debug_duration">Duration</string>
-    <string name="duration_format">%d ms</string>
-    <string name="debug_error_message">Error Message</string>
-    <string name="debug_request_json">Request JSON</string>
-    <string name="debug_response_json">Response JSON</string>
+    <string name="settings_about_entry">关于 CustomLand</string>
 
-    <!-- OCR 调试信息 -->
-    <string name="debug_ocr_section">OCR Model</string>
-    <string name="debug_main_model_section">Main Model</string>
-    <string name="debug_ocr_request_json">OCR Request JSON</string>
-    <string name="debug_ocr_response_json">OCR Response JSON</string>
-    <string name="debug_ocr_duration">OCR Duration</string>
+    <!-- Detail Screen -->
+    <string name="detail_title">识别详情</string>
+    <string name="detail_edit_code">修正取件码</string>
+    <string name="detail_code_label">核心凭证</string>
+    <string name="detail_merchant_label">驿站或门店</string>
+    <string name="detail_info_label">补充信息</string>
+    <string name="detail_save_edit">保存修改</string>
+    <string name="detail_saved_toast">已更新凭证并同步通知</string>
+    <string name="detail_delete">删除记录</string>
+    <string name="detail_delete_confirm_title">删除此记录</string>
+    <string name="detail_delete_confirm_desc">同时撤销关联通知并清理本地截图</string>
+    <string name="detail_section_meta">识别摘要</string>
+    <string name="detail_meta_engine">使用引擎</string>
+    <string name="detail_meta_source">触发来源</string>
+    <string name="detail_meta_duration">处理耗时</string>
+    <string name="detail_meta_package">来源应用</string>
+    <string name="detail_section_screenshot">调试截图</string>
+    <string name="detail_no_screenshot">未保存截图（默认内存处理）</string>
+    <string name="detail_section_ocr">本地 OCR 原文</string>
+    <string name="detail_no_ocr">无本地 OCR 文本</string>
+    <string name="detail_section_ai">云端响应</string>
+    <string name="detail_no_ai">本次未调用云端模型</string>
+    <string name="detail_copy_log">复制脱敏诊断日志</string>
+    <string name="detail_log_copied">已复制脱敏日志</string>
 
-    <string name="dialog_action_title">Select Action</string>
+    <!-- About Screen -->
+    <string name="about_title">关于</string>
+    <string name="about_github">项目主页（GitHub）</string>
+    <string name="about_github_sub">LntanoMinecraft/CustomLand</string>
+    <string name="about_coolapk">开发者酷安</string>
+    <string name="about_coolapk_sub">coolapk.com/u/34054336</string>
+    <string name="about_license_note">基于 BSD 3-Clause 开源 · 致谢原项目 MUKAPP/CustomLand</string>
 
-    <string name="action_settings">Enable</string>
-    <string name="action_cancel">Cancel</string>
-    <string name="action_delete">Delete</string>
-    <string name="action_back">Back</string>
-    <string name="action_resend">Resend</string>
-
-    <string name="dialog_delete_title">Delete Notification</string>
-    <string name="dialog_delete_message">Are you sure you want to delete this notification record?</string>
-
-    <string name="toast_root_granted">Root access granted</string>
-    <string name="toast_root_denied">Root access denied</string>
-    <string name="toast_root_lost">Root access lost. Please enable Accessibility Service manually.</string>
-    <string name="toast_enable_accessibility">Please enable Accessibility Service first</string>
-    <string name="toast_resent">Notification resent</string>
-    <string name="toast_deleted">Deleted</string>
-
-    <string name="label_screenshot_recognition">Screenshot Recognition</string>
-    <string name="label_accessibility_service">CustomLand Screenshot Recognition Service</string>
-
-    <!-- 模型图像输入设置 -->
-    <string name="model_supports_vision">Model Supports Image Input</string>
-    <string name="model_supports_vision_desc">Enable if your main model can accept images directly</string>
-
-    <!-- OCR 模型设置 -->
-    <string name="ocr_settings">OCR Model Settings</string>
-    <string name="ocr_settings_desc">Used if main model doesn\'t support image input</string>
-    <string name="hint_ocr_api_address">OCR API Address</string>
-    <string name="hint_ocr_api_key">OCR API Key</string>
-    <string name="hint_ocr_model_name">OCR Model Name</string>
-
-    <!-- 教程 -->
-    <string name="tutorial">Get API Keys</string>
-    <string name="dialog_tutorial_title">Get Free Tokens</string>
-    <string name="dialog_tutorial_zhipu_title">Zhipu AI</string>
-    <string name="dialog_tutorial_zhipu_register">Registration (20M free tokens)</string>
-    <string name="dialog_tutorial_zhipu_apikey">API Key Page</string>
-    <string name="dialog_tutorial_siliconflow_title">SiliconFlow</string>
-    <string name="dialog_tutorial_siliconflow_register">Registration (20M free tokens)</string>
-    <string name="dialog_tutorial_siliconflow_apikey">API Key Page</string>
-    <string name="dialog_tutorial_siliconflow_note">SiliconFlow offers the free GLM-4.1V-9B-Thinking model and limited-time free access to the DeepSeek-OCR model, available after real-name verification.</string>
-    <string name="dialog_tutorial_token_note">Register via this link to get 20M free tokens, which can be used to offset paid model costs</string>
-
-    <!-- 提示词设置 -->
-    <string name="prompt_settings">Prompt Settings</string>
-    <string name="prompt_vision_title">Vision Model Prompt (Direct)</string>
-    <string name="prompt_text_extract_title">Vision Model Prompt (Text Extraction)</string>
-    <string name="prompt_ocr_title">OCR Model Prompt</string>
-    <string name="dialog_prompt_edit_title">Edit Prompt</string>
-    <string name="action_reset_default">Reset to Default</string>
-    <string name="toast_prompt_saved">Prompt saved</string>
-    <string name="toast_prompt_reset">Reset to default prompt</string>
+    <!-- Common -->
+    <string name="action_confirm">确定</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_delete">删除</string>
+    <string name="action_back">返回</string>
+    <string name="action_reset">恢复默认</string>
+    <string name="action_add">添加</string>
+    <string name="root_runtime_lost_toast">Root 权限已失效，请重新授权或切回无障碍模式</string>
+    <string name="accessibility_not_enabled_toast">请先开启无障碍服务或切换至 Root 模式</string>
 </resources>

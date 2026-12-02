@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CustomLand</string>
+    <string name="app_tagline">Offline pickup code extractor and live notifications</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Pickups</string>
+    <string name="nav_engine">Engine</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- System Labels & Services -->
+    <string name="label_screenshot_recognition">Capture Code</string>
+    <string name="label_accessibility_service">CustomLand Capture Service</string>
+    <string name="accessibility_service_description">Captures the screen only when triggered to extract parcel or food pickup codes.</string>
+    <string name="label_notification_listener">CustomLand Notification Extractor</string>
+
+    <!-- Notification Channels & Actions -->
+    <string name="notif_channel_island_name">Pickup Live Pill</string>
+    <string name="notif_channel_island_desc">Ongoing notifications for active parcel, food, and ticket codes</string>
+    <string name="notif_channel_status_name">Extraction Status</string>
+    <string name="notif_channel_status_desc">Recognition progress and error alerts</string>
+    <string name="notif_recognizing">Recognizing…</string>
+    <string name="notif_recognizing_detail">Extracting code from screen</string>
+    <string name="notif_action_copy">Copy</string>
+    <string name="notif_action_picked_up">Picked Up</string>
+    <string name="notif_action_open_app">Open App</string>
+    <string name="notif_copied_toast">Copied: %1$s</string>
+    <string name="notif_marked_picked_toast">Marked as picked up</string>
+    <string name="notif_open_app_failed">Source app not found</string>
+
+    <!-- Categories -->
+    <string name="category_express">Parcel</string>
+    <string name="category_food">Food</string>
+    <string name="category_queue">Queue</string>
+    <string name="category_ticket">Ticket</string>
+    <string name="category_other">Pass</string>
+
+    <!-- Run Modes & Strategies -->
+    <string name="mode_accessibility">Standard</string>
+    <string name="mode_accessibility_full">Accessibility</string>
+    <string name="mode_root">Root Fast</string>
+    <string name="strategy_hybrid">Local First</string>
+    <string name="strategy_local_only">Local Only</string>
+    <string name="strategy_cloud_vision">Cloud Only</string>
+    <string name="cloud_mode_vision">Vision Direct</string>
+    <string name="cloud_mode_ocr_text">Local OCR + Text</string>
+
+    <!-- Sources & Engines -->
+    <string name="source_screenshot">Capture</string>
+    <string name="source_notification">Notification</string>
+    <string name="source_share">Share</string>
+    <string name="source_picker">Gallery</string>
+    <string name="engine_local_ocr">Local OCR</string>
+    <string name="engine_local_notif">Local Rules</string>
+    <string name="engine_cloud_vision">Cloud Vision</string>
+    <string name="engine_cloud_text">Cloud Text</string>
+
+    <!-- Home Screen -->
+    <string name="home_title">Pickups</string>
+    <string name="home_filter_active">Active</string>
+    <string name="home_filter_picked">Picked</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_pick_image">Pick Image</string>
+    <string name="home_clear_picked">Clear Picked</string>
+    <string name="home_permission_banner_title">Permissions Needed</string>
+    <string name="home_permission_banner_desc">Enable notification or capture access to post pickup pills</string>
+    <string name="home_permission_fix_root">Auto Setup</string>
+    <string name="home_permission_go_settings">Settings</string>
+    <string name="home_promoted_banner_title">Enable Live Updates</string>
+    <string name="home_promoted_banner_desc">Allow promoted ongoing notifications for status bar pills</string>
+    <string name="home_promoted_action">Allow</string>
+    <string name="home_empty_active_title">No active codes</string>
+    <string name="home_empty_active_desc">Tap the Quick Settings tile, pick a screenshot, or share an image</string>
+    <string name="home_empty_picked_title">No picked-up records</string>
+    <string name="home_empty_picked_desc">Completed codes will be archived here</string>
+    <string name="home_empty_all_title">No records yet</string>
+    <string name="home_empty_all_desc">Use Pick Image above or trigger capture from Quick Settings</string>
+    <string name="home_card_copy">Copy</string>
+    <string name="home_card_repost">Pin Again</string>
+    <string name="home_card_picked">Picked Up</string>
+    <string name="home_card_reposted_toast">Notification posted</string>
+    <string name="home_cleared_picked_toast">Picked-up records cleared</string>
+    <string name="home_recognizing_progress">Analyzing image…</string>
+    <string name="home_recognize_success">Extracted: %1$s</string>
+    <string name="home_recognize_failed">No code detected: %1$s</string>
+
+    <!-- Engine Screen -->
+    <string name="engine_title">Engine</string>
+    <string name="engine_section_strategy">Recognition Strategy</string>
+    <string name="engine_strategy_hybrid_desc">Run offline OCR first, fall back to cloud model if needed</string>
+    <string name="engine_strategy_local_desc">Fully offline with zero network requests</string>
+    <string name="engine_strategy_cloud_desc">Send preprocessed image directly to cloud vision model</string>
+    <string name="engine_section_notification">Direct Notification Extraction</string>
+    <string name="engine_notif_enable">Auto-extract from notifications</string>
+    <string name="engine_notif_enable_desc">Parsed strictly offline, never uploaded to cloud</string>
+    <string name="engine_notif_permission_missing">Notification access not granted</string>
+    <string name="engine_notif_grant">Grant</string>
+    <string name="engine_notif_packages_title">Watched Apps</string>
+    <string name="engine_notif_packages_count">%1$d apps selected</string>
+    <string name="engine_notif_add_package">Add Package</string>
+    <string name="engine_notif_package_hint">e.g. com.cainiao.wireless</string>
+    <string name="engine_section_local_rules">Local Rule Engine</string>
+    <string name="engine_rule_express">Parcel pickup codes</string>
+    <string name="engine_rule_food">Food &amp; drink pickup numbers</string>
+    <string name="engine_rule_queue_ticket">Queue &amp; ticket numbers</string>
+    <string name="engine_custom_regex_title">Custom Regex Rules</string>
+    <string name="engine_custom_regex_desc">One pattern per line; first capture group or full match is used</string>
+    <string name="engine_custom_regex_hint">e.g. Pickup[: ]+([A-Z0-9-]{4,12})</string>
+    <string name="engine_section_cloud">Cloud Model</string>
+    <string name="engine_provider_label">Provider Preset</string>
+    <string name="engine_provider_qwen">Aliyun Qwen</string>
+    <string name="engine_provider_deepseek">DeepSeek</string>
+    <string name="engine_provider_zhipu">Zhipu AI</string>
+    <string name="engine_provider_siliconflow">SiliconFlow</string>
+    <string name="engine_provider_gemini">Google Gemini</string>
+    <string name="engine_provider_custom">Custom</string>
+    <string name="engine_base_url">Endpoint URL</string>
+    <string name="engine_api_key">API Key (Encrypted locally)</string>
+    <string name="engine_model_name">Model Name</string>
+    <string name="engine_cloud_mode">Request Mode</string>
+    <string name="engine_deepseek_text_hint">DeepSeek is text-only; switched to Local OCR + Cloud Text</string>
+    <string name="engine_custom_prompt">Custom Prompt</string>
+    <string name="engine_custom_prompt_desc">Leave blank to use built-in structured JSON prompt</string>
+    <string name="engine_test_connection">Test Connection</string>
+    <string name="engine_testing">Testing…</string>
+    <string name="engine_test_ok">Connected · %1$d ms</string>
+    <string name="engine_test_fail">Failed: %1$s</string>
+    <string name="engine_save_config">Save</string>
+    <string name="engine_saved_toast">Engine settings saved</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_runtime">Runtime Mode</string>
+    <string name="settings_mode_accessibility_desc">Captures via Android Accessibility API without Root</string>
+    <string name="settings_mode_root_desc">Zero-disk memory pipe capture, no accessibility needed, bypasses FLAG_SECURE</string>
+    <string name="settings_root_denied_toast">Root access unavailable, reverted to Standard mode</string>
+    <string name="settings_root_granted_toast">Switched to Root Fast mode</string>
+    <string name="settings_root_one_click">Silent Permission Setup</string>
+    <string name="settings_root_configuring">Configuring…</string>
+    <string name="settings_root_done_toast">Silent permission setup complete</string>
+    <string name="settings_check_notification">Post Notifications</string>
+    <string name="settings_check_promoted">Promoted Live Updates</string>
+    <string name="settings_check_accessibility">Accessibility Service</string>
+    <string name="settings_check_notif_listener">Notification Access</string>
+    <string name="settings_check_battery">Battery Optimization Whitelist</string>
+    <string name="settings_status_ready">Ready</string>
+    <string name="settings_status_missing">Off</string>
+    <string name="settings_status_not_needed">Skipped</string>
+
+    <string name="settings_section_capture">Capture &amp; Notifications</string>
+    <string name="settings_tile_delay">Tile Collapse Delay</string>
+    <string name="settings_tile_delay_value">%1$d ms</string>
+    <string name="settings_crop_edges">Crop Status &amp; Navigation Bars</string>
+    <string name="settings_crop_edges_desc">Prevents clock or battery digits from polluting OCR</string>
+    <string name="settings_hyperos_compat">HyperOS Focus Notification</string>
+    <string name="settings_hyperos_compat_desc">Inject Xiaomi focus params when protocol is detected</string>
+    <string name="settings_hyperos_detected">Focus protocol v%1$d detected</string>
+    <string name="settings_hyperos_not_detected">Focus protocol not detected</string>
+    <string name="settings_save_debug_screenshots">Save Debug Screenshots</string>
+    <string name="settings_save_debug_screenshots_desc">In-memory by default; keeps up to 20 WebP files for 7 days when enabled</string>
+    <string name="settings_clear_cache">Clear Screenshots &amp; Logs</string>
+    <string name="settings_clear_cache_desc">Using %1$s</string>
+    <string name="settings_cache_cleared_toast">Cache and logs cleared</string>
+
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_mode">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic Color</string>
+    <string name="settings_dynamic_color_desc">Match Material You wallpaper palette</string>
+    <string name="settings_color_palette">Accent Palette</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_lang_system">System</string>
+    <string name="settings_lang_zh">简体中文</string>
+    <string name="settings_lang_en">English</string>
+
+    <string name="settings_about_entry">About CustomLand</string>
+
+    <!-- Detail Screen -->
+    <string name="detail_title">Details</string>
+    <string name="detail_edit_code">Edit Code</string>
+    <string name="detail_code_label">Pickup Code</string>
+    <string name="detail_merchant_label">Merchant / Station</string>
+    <string name="detail_info_label">Details</string>
+    <string name="detail_save_edit">Save Changes</string>
+    <string name="detail_saved_toast">Updated and synced notification</string>
+    <string name="detail_delete">Delete Record</string>
+    <string name="detail_delete_confirm_title">Delete this record?</string>
+    <string name="detail_delete_confirm_desc">Cancels its active notification and removes saved screenshot</string>
+    <string name="detail_section_meta">Summary</string>
+    <string name="detail_meta_engine">Engine</string>
+    <string name="detail_meta_source">Source</string>
+    <string name="detail_meta_duration">Duration</string>
+    <string name="detail_meta_package">Source App</string>
+    <string name="detail_section_screenshot">Debug Screenshot</string>
+    <string name="detail_no_screenshot">Not saved (in-memory only)</string>
+    <string name="detail_section_ocr">Local OCR Text</string>
+    <string name="detail_no_ocr">No local OCR output</string>
+    <string name="detail_section_ai">Cloud Response</string>
+    <string name="detail_no_ai">Cloud model was not invoked</string>
+    <string name="detail_copy_log">Copy Redacted Log</string>
+    <string name="detail_log_copied">Redacted log copied</string>
+
+    <!-- About Screen -->
+    <string name="about_title">About</string>
+    <string name="about_github">GitHub Repository</string>
+    <string name="about_github_sub">LntanoMinecraft/CustomLand</string>
+    <string name="about_coolapk">Developer on Coolapk</string>
+    <string name="about_coolapk_sub">coolapk.com/u/34054336</string>
+    <string name="about_license_note">BSD 3-Clause License · Forked from MUKAPP/CustomLand</string>
+
+    <!-- Common -->
+    <string name="action_confirm">Confirm</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_back">Back</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_add">Add</string>
+    <string name="root_runtime_lost_toast">Root access lost. Re-authorize or switch to Accessibility mode.</string>
+    <string name="accessibility_not_enabled_toast">Enable Accessibility Service or switch to Root mode first</string>
+</resources>

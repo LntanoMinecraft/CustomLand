@@ -1,0 +1,49 @@
+package com.lntano.customland
+
+import com.lntano.customland.core.ocr.PickupRuleParser
+import com.lntano.customland.core.ocr.RuleConfig
+import com.lntano.customland.data.db.RecordCategory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class PickupRuleParserTest {
+
+    private val defaultConfig = RuleConfig()
+
+    @Test
+    fun parsesExpressShelfCode() {
+        val text = "【菜鸟驿站】您的包裹已到达南门驿站，凭取件码 3-2-4018 领取。"
+        val result = PickupRuleParser.parse(text, defaultConfig)
+        assertNotNull(result)
+        assertEquals(RecordCategory.EXPRESS, result!!.category)
+        assertEquals("3-2-4018", result.code)
+        assertEquals("菜鸟驿站", result.merchant)
+    }
+
+    @Test
+    fun parsesFoodPickupNumber() {
+        val text = "瑞幸咖啡\n取餐码 A032\n生椰拿铁 制作中"
+        val result = PickupRuleParser.parse(text, defaultConfig)
+        assertNotNull(result)
+        assertEquals(RecordCategory.FOOD, result!!.category)
+        assertEquals("A032", result.code)
+        assertEquals("瑞幸咖啡", result.merchant)
+    }
+
+    @Test
+    fun filtersBankLoginOtpSms() {
+        val text = "【招商银行】您的登录验证码为 839201，5分钟内有效，切勿泄露他人。"
+        val result = PickupRuleParser.parse(text, defaultConfig)
+        assertNull(result)
+    }
+
+    @Test
+    fun supportsCustomRegexRule() {
+        val config = RuleConfig(customRegexLines = """柜号[:：]\s*([A-Z]\d{3})""")
+        val result = PickupRuleParser.parse("自提通知 柜号：K808 请及时领取", config)
+        assertNotNull(result)
+        assertEquals("K808", result!!.code)
+    }
+}
