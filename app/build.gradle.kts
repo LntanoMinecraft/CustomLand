@@ -22,19 +22,51 @@ android {
     }
 
     signingConfigs {
-        create("ciRelease") {
-            val keystorePath = System.getenv("SIGNING_STORE_FILE")
-            if (!keystorePath.isNullOrBlank() && File(keystorePath).exists()) {
-                storeFile = File(keystorePath)
+        create("debugConfig") {
+            storeFile = rootProject.file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        create("release") {
+            val envStore = System.getenv("SIGNING_STORE_FILE")
+                ?: System.getenv("KEYSTORE_PATH")
+                ?: System.getenv("RELEASE_STORE_FILE")
+                ?: (project.findProperty("RELEASE_STORE_FILE") as? String)
+            if (!envStore.isNullOrBlank() && File(envStore).exists()) {
+                storeFile = File(envStore)
                 storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                    ?: System.getenv("KEYSTORE_PASSWORD")
+                    ?: System.getenv("RELEASE_STORE_PASSWORD")
+                    ?: (project.findProperty("RELEASE_STORE_PASSWORD") as? String)
                 keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                    ?: System.getenv("KEY_ALIAS")
+                    ?: System.getenv("RELEASE_KEY_ALIAS")
+                    ?: (project.findProperty("RELEASE_KEY_ALIAS") as? String)
                 keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+                    ?: System.getenv("KEY_PASSWORD")
+                    ?: System.getenv("RELEASE_KEY_PASSWORD")
+                    ?: (project.findProperty("RELEASE_KEY_PASSWORD") as? String)
+            } else {
+                val releaseKeystore = rootProject.file("release.keystore")
+                if (releaseKeystore.exists()) {
+                    storeFile = releaseKeystore
+                    storePassword = System.getenv("RELEASE_STORE_PASSWORD") ?: "android"
+                    keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "release"
+                    keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: "android"
+                } else {
+                    storeFile = rootProject.file("debug.keystore")
+                    storePassword = "android"
+                    keyAlias = "androiddebugkey"
+                    keyPassword = "android"
+                }
             }
         }
     }
 
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debugConfig")
             ndk {
                 abiFilters += listOf("arm64-v8a", "x86_64")
             }
@@ -42,6 +74,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.getByName("release")
             ndk {
                 abiFilters += listOf("arm64-v8a")
             }
@@ -49,10 +82,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            val ciStore = System.getenv("SIGNING_STORE_FILE")
-            if (!ciStore.isNullOrBlank() && File(ciStore).exists()) {
-                signingConfig = signingConfigs.getByName("ciRelease")
-            }
         }
     }
 
