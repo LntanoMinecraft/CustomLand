@@ -1,4 +1,5 @@
 import java.io.File
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -21,27 +22,84 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val keystoreProps = Properties().apply {
+        listOf(
+            rootProject.file("keystore.properties"),
+            rootProject.file("signing.properties"),
+            project.file("keystore.properties")
+        ).firstOrNull { it.isFile }?.inputStream()?.use { load(it) }
+    }
+
+    fun resolveSigningValue(vararg keys: String): String? {
+        for (key in keys) {
+            System.getenv(key)?.takeIf { it.isNotBlank() }?.let { return it }
+            (project.findProperty(key) as? String)?.takeIf { it.isNotBlank() }?.let { return it }
+            keystoreProps.getProperty(key)?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+        return null
+    }
+
+    fun resolveExistingFile(path: String?): File? {
+        val clean = path?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return listOf(File(clean), project.file(clean), rootProject.file(clean))
+            .firstOrNull { it.isFile }
+    }
+
     val releaseKeystoreFile: File? = listOfNotNull(
-        System.getenv("SIGNING_STORE_FILE")?.takeIf { it.isNotBlank() }?.let(::File),
-        System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }?.let(::File),
-        System.getenv("RELEASE_STORE_FILE")?.takeIf { it.isNotBlank() }?.let(::File),
-        (project.findProperty("RELEASE_STORE_FILE") as? String)?.takeIf { it.isNotBlank() }?.let(::File),
+        resolveExistingFile(
+            resolveSigningValue(
+                "SIGNING_STORE_FILE",
+                "KEYSTORE_FILE",
+                "KEYSTORE_PATH",
+                "RELEASE_STORE_FILE",
+                "RELEASE_KEYSTORE_FILE",
+                "RELEASE_KEYSTORE_PATH",
+                "ANDROID_KEYSTORE_FILE",
+                "ANDROID_KEYSTORE_PATH",
+                "UPLOAD_STORE_FILE",
+                "MYAPP_UPLOAD_STORE_FILE",
+                "android.injected.signing.store.file",
+                "storeFile"
+            )
+        ),
         rootProject.file("release.jks"),
-        rootProject.file("release.keystore")
+        rootProject.file("release.keystore"),
+        project.file("release.jks"),
+        project.file("release.keystore"),
+        rootProject.file("upload-keystore.jks")
     ).firstOrNull { it.isFile }
 
-    val releaseStorePassword = System.getenv("SIGNING_STORE_PASSWORD")
-        ?: System.getenv("KEYSTORE_PASSWORD")
-        ?: System.getenv("RELEASE_STORE_PASSWORD")
-        ?: (project.findProperty("RELEASE_STORE_PASSWORD") as? String)
-    val releaseKeyAlias = System.getenv("SIGNING_KEY_ALIAS")
-        ?: System.getenv("KEY_ALIAS")
-        ?: System.getenv("RELEASE_KEY_ALIAS")
-        ?: (project.findProperty("RELEASE_KEY_ALIAS") as? String)
-    val releaseKeyPassword = System.getenv("SIGNING_KEY_PASSWORD")
-        ?: System.getenv("KEY_PASSWORD")
-        ?: System.getenv("RELEASE_KEY_PASSWORD")
-        ?: (project.findProperty("RELEASE_KEY_PASSWORD") as? String)
+    val releaseStorePassword = resolveSigningValue(
+        "SIGNING_STORE_PASSWORD",
+        "KEYSTORE_PASSWORD",
+        "RELEASE_STORE_PASSWORD",
+        "RELEASE_KEYSTORE_PASSWORD",
+        "ANDROID_KEYSTORE_PASSWORD",
+        "UPLOAD_STORE_PASSWORD",
+        "MYAPP_UPLOAD_STORE_PASSWORD",
+        "android.injected.signing.store.password",
+        "storePassword"
+    )
+    val releaseKeyAlias = resolveSigningValue(
+        "SIGNING_KEY_ALIAS",
+        "KEY_ALIAS",
+        "RELEASE_KEY_ALIAS",
+        "ANDROID_KEY_ALIAS",
+        "UPLOAD_KEY_ALIAS",
+        "MYAPP_UPLOAD_KEY_ALIAS",
+        "android.injected.signing.key.alias",
+        "keyAlias"
+    )
+    val releaseKeyPassword = resolveSigningValue(
+        "SIGNING_KEY_PASSWORD",
+        "KEY_PASSWORD",
+        "RELEASE_KEY_PASSWORD",
+        "ANDROID_KEY_PASSWORD",
+        "UPLOAD_KEY_PASSWORD",
+        "MYAPP_UPLOAD_KEY_PASSWORD",
+        "android.injected.signing.key.password",
+        "keyPassword"
+    ) ?: releaseStorePassword
 
     val hasReleaseSigning = releaseKeystoreFile != null &&
         !releaseStorePassword.isNullOrBlank() &&
